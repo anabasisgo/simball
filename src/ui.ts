@@ -1,4 +1,5 @@
 import { createIcon } from "./icons";
+import { playDuration } from "./simulation";
 import type { Play, Team } from "./types";
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -79,6 +80,7 @@ export function createReplayUI() {
 	}
 
 	function showPlay(play: Play, index: number, total: number, scroll: boolean) {
+		element("duration", "span").textContent = `${playDuration(play).toFixed(1)} s replay`;
 		awayScore.textContent = String(play.awayScore ?? "—");
 		homeScore.textContent = String(play.homeScore ?? "—");
 		clock.textContent = play.clock?.displayValue || "—";
@@ -126,11 +128,15 @@ export function createReplayUI() {
 		toggle: () => void;
 		select: (index: number) => void;
 		reset: () => void;
+		wide: (value: boolean) => void;
 	}) {
 		previous.addEventListener("click", actions.previous);
 		next.addEventListener("click", actions.next);
 		toggle.addEventListener("click", actions.toggle);
 		reset.addEventListener("click", actions.reset);
+		element("camera-view", "select").addEventListener("change", (event) =>
+			actions.wide((event.target as HTMLSelectElement).value === "wide"),
+		);
 		scrub.addEventListener("input", () => actions.select(Number(scrub.value)));
 	}
 

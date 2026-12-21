@@ -465,3 +465,57 @@ input:disabled {
 		margin: 4px 0 0;
 	}
 }
+
+/* Keep the playing surface large enough to read the equipment and footwork. */
+.field-wrap {
+	height: clamp(400px, 56vh, 650px);
+}
+.camera-actions,
+.audio-controls {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.camera-actions select {
+	font: inherit;
+	min-height: 32px;
+	border: 1px solid var(--rule);
+	border-radius: 2px;
+	background: white;
+	color: var(--ink);
+	padding: 4px 8px;
+}
+.audio-controls {
+	padding: 7px 12px;
+	border-bottom: 1px solid var(--rule);
+	font-size: 12px;
+	flex-wrap: wrap;
+}
+.audio-controls button {
+	min-width: 90px;
+	font-size: 12px;
+}
+.audio-controls input {
+	width: 90px;
+	height: 24px;
+	margin: 0;
+}
+.audio-controls a {
+	margin-left: auto;
+}
+#sound-status {
+	color: var(--muted);
+}
+#sound-toggle[aria-pressed="true"] {
+	background: #e8f0e7;
+	border-color: #397049;
+	color: #234b30;
+}
+@media (max-width: 760px) {
+	.field-wrap {
+		height: clamp(340px, 76vw, 480px);
+	}
+	.field-tools {
+		flex-wrap: wrap;
+	}
+}

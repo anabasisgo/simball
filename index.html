@@ -58,9 +58,26 @@
 					</div>
 					<div class="field-tools">
 						<span>Camera: drag to rotate; right-drag to pan; scroll to zoom.</span>
-						<button id="camera-reset" type="button">Reset view</button>
+						<div class="camera-actions">
+							<select id="camera-view" aria-label="Camera view">
+								<option value="broadcast">Broadcast</option>
+								<option value="wide">Full field</option>
+							</select>
+							<button id="camera-reset" type="button">Reset view</button>
+						</div>
 					</div>
 
+					<div class="audio-controls" aria-label="Stadium audio">
+						<button id="sound-toggle" type="button" aria-pressed="false">
+							Sound off
+						</button>
+						<label for="sound-volume">Volume</label>
+						<input id="sound-volume" type="range" min="0" max="100" value="55" />
+						<output id="sound-status" aria-live="polite"></output>
+						<a href="%BASE_URL%credits.html" target="_blank" rel="noopener"
+							>Asset credits</a
+						>
+					</div>
 					<section class="playbar" aria-label="Replay controls">
 						<div class="controls">
 							<button id="prev" type="button" aria-label="Previous play" disabled>
@@ -82,7 +99,7 @@
 							<output class="playback-state" id="playback-state" aria-live="polite"
 								>Loading</output
 							>
-							<span class="duration">5.5 s per play</span>
+							<span class="duration" id="duration">5.5 s replay</span>
 						</div>
 						<div class="seek">
 							<label for="scrub">Play</label>

@@ -1,5 +1,6 @@
 import "@fontsource-variable/akt";
 import "./style.css";
+import { createStadiumAudio } from "./audio";
 import { parseCapture } from "./capture";
 import { createField } from "./field";
 import { startReplay } from "./replay";
@@ -18,8 +19,8 @@ async function init() {
 			throw new Error("The checkpoint is missing home or away team information.");
 		ui.setTeam("away", away);
 		ui.setTeam("home", home);
-		const field = createField(ui.canvas, away, home);
-		startReplay(plays, field, ui);
+		const field = await createField(ui.canvas, away, home);
+		startReplay(plays, field, ui, createStadiumAudio(home));
 	} catch (error) {
 		console.error(error);
 		ui.fail(error instanceof Error ? error.message : "An unexpected error occurred.");

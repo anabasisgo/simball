@@ -1,11 +1,16 @@
+import type { createStadiumAudio } from "./audio";
 import type { createField } from "./field";
 import { clamp } from "./math";
+import { playDuration } from "./simulation";
 import type { Play } from "./types";
 import type { ReplayUI } from "./ui";
 
-const PLAY_DURATION_SECONDS = 5.5;
-
-export function startReplay(plays: Play[], field: ReturnType<typeof createField>, ui: ReplayUI) {
+export function startReplay(
+	plays: Play[],
+	field: Awaited<ReturnType<typeof createField>>,
+	ui: ReplayUI,
+	audio: ReturnType<typeof createStadiumAudio>,
+) {
 	let index = 0;
 	let playing = false;
 	let elapsed = 0;
@@ -31,15 +36,17 @@ export function startReplay(plays: Play[], field: ReturnType<typeof createField>
 		lastTime = now;
 		if (playing && !field.isTransitioning()) {
 			elapsed += deltaSeconds;
-			if (elapsed >= PLAY_DURATION_SECONDS) {
+			if (elapsed >= playDuration(plays[index])) {
 				if (index < plays.length - 1) showPlay(index + 1);
 				else {
-					elapsed = PLAY_DURATION_SECONDS;
+					elapsed = playDuration(plays[index]);
 					setPlaying(false);
 				}
 			}
 		}
-		field.update(plays[index], clamp(elapsed / PLAY_DURATION_SECONDS, 0, 1));
+		const progress = clamp(elapsed / playDuration(plays[index]), 0, 1);
+		field.update(plays[index], progress);
+		audio.update(plays[index], progress, playing && !field.isTransitioning());
 		requestAnimationFrame(frame);
 	}
 
@@ -48,12 +55,13 @@ export function startReplay(plays: Play[], field: ReturnType<typeof createField>
 		previous: () => showPlay(index - 1),
 		next: () => showPlay(index + 1),
 		toggle: () => {
-			if (!playing && index === plays.length - 1 && elapsed >= PLAY_DURATION_SECONDS)
+			if (!playing && index === plays.length - 1 && elapsed >= playDuration(plays[index]))
 				showPlay(0);
 			setPlaying(!playing);
 		},
 		select: showPlay,
 		reset: field.reset,
+		wide: field.setWide,
 	});
 	ui.setPlaying(false);
 	showPlay(0, false);

@@ -1,0 +1,157 @@
+import { createIcon } from "./icons";
+import type { Play, Team } from "./types";
+
+function element<K extends keyof HTMLElementTagNameMap>(
+	id: string,
+	tag: K,
+): HTMLElementTagNameMap[K] {
+	const result = document.getElementById(id);
+	if (!result || result.localName !== tag) throw new Error(`Expected <${tag}> with id "${id}".`);
+	return result as HTMLElementTagNameMap[K];
+}
+
+function periodLabel(period = 0) {
+	if (period <= 4) return `Q${period || "—"}`;
+	return period === 5 ? "OT" : `OT ${period - 4}`;
+}
+
+export function createReplayUI() {
+	const canvas = element("field", "canvas");
+	const reset = element("camera-reset", "button");
+	const scrub = element("scrub", "input");
+	const previous = element("prev", "button");
+	const toggle = element("toggle", "button");
+	const next = element("next", "button");
+	previous.prepend(createIcon("previous"));
+	next.append(createIcon("next"));
+	reset.prepend(createIcon("reset"));
+	const overlay = element("overlay", "div");
+	const statusTitle = element("status-title", "strong");
+	const statusText = element("status-text", "p");
+	const awayScore = element("away-score", "strong");
+	const homeScore = element("home-score", "strong");
+	const clock = element("clock", "strong");
+	const period = element("period", "small");
+	const playNumber = element("play-number", "span");
+	const playType = element("play-type", "span");
+	const playbackState = element("playback-state", "output");
+	const playTitle = element("play-title", "h1");
+	const description = element("description", "p");
+	const down = element("down", "strong");
+	const position = element("position", "strong");
+	const counter = element("counter", "output");
+	const playCount = element("play-count", "span");
+	const timeline = element("timeline", "div");
+	let timelineButtons: HTMLButtonElement[] = [];
+
+	function setTeam(side: "away" | "home", team: Team) {
+		element(`${side}-name`, "span").textContent = team.location || team.displayName || side;
+		element(`${side}-abbr`, "strong").textContent = team.abbreviation || "—";
+	}
+
+	function setPlays(plays: Play[], selectPlay: (index: number) => void) {
+		scrub.max = String(plays.length - 1);
+		playCount.textContent = `${plays.length} plays`;
+		timelineButtons = plays.map((play, index) => {
+			const button = document.createElement("button");
+			button.type = "button";
+			const number = document.createElement("span");
+			number.className = "timeline-index";
+			number.textContent = String(index + 1);
+			const time = document.createElement("time");
+			time.textContent = `${periodLabel(play.period?.number)} ${play.clock?.displayValue || ""}`;
+			const content = document.createElement("div");
+			const title = document.createElement("b");
+			title.textContent = play.shortText || play.type?.text || "Game event";
+			const subtitle = document.createElement("span");
+			subtitle.className = "timeline-context";
+			subtitle.textContent = play.start?.downDistanceText || play.type?.text || "";
+			const selection = document.createElement("span");
+			selection.className = "timeline-selection";
+			selection.textContent = "Selected play";
+			content.append(title, subtitle, selection);
+			button.append(number, time, content);
+			button.addEventListener("click", () => selectPlay(index));
+			return button;
+		});
+		timeline.replaceChildren(...timelineButtons);
+		for (const control of [scrub, previous, toggle, next]) control.disabled = false;
+	}
+
+	function showPlay(play: Play, index: number, total: number, scroll: boolean) {
+		awayScore.textContent = String(play.awayScore ?? "—");
+		homeScore.textContent = String(play.homeScore ?? "—");
+		clock.textContent = play.clock?.displayValue || "—";
+		period.textContent = periodLabel(play.period?.number);
+		playNumber.textContent = `Play ${index + 1} of ${total}`;
+		playType.textContent = play.type?.text || "Game event";
+		scrub.setAttribute("aria-valuetext", `Play ${index + 1} of ${total}`);
+		playTitle.textContent = play.shortText || play.type?.text || "Game event";
+		description.textContent = play.text || "No additional description available.";
+		down.textContent =
+			play.start?.shortDownDistanceText ||
+			(play.start?.down ? `${play.start.down} & ${play.start.distance ?? "—"}` : "—");
+		position.textContent = play.start?.possessionText || "—";
+		previous.disabled = index === 0;
+		next.disabled = index === total - 1;
+		scrub.value = String(index);
+		counter.textContent = `${index + 1} / ${total}`;
+		timelineButtons.forEach((button, buttonIndex) => {
+			const active = buttonIndex === index;
+			if (active) {
+				button.setAttribute("aria-current", "true");
+				if (scroll) {
+					const top =
+						button.getBoundingClientRect().top - timeline.getBoundingClientRect().top;
+					const bottom = top + button.offsetHeight;
+					if (top < 0) timeline.scrollTop += top;
+					else if (bottom > timeline.clientHeight)
+						timeline.scrollTop += bottom - timeline.clientHeight;
+				}
+			} else button.removeAttribute("aria-current");
+		});
+	}
+
+	function setPlaying(playing: boolean) {
+		toggle.replaceChildren(createIcon(playing ? "pause" : "play"), playing ? "Pause" : "Play");
+		toggle.setAttribute("aria-pressed", String(playing));
+		playbackState.textContent = playing ? "Playing" : "Paused";
+		toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
+		toggle.title = playing ? "Pause" : "Play";
+	}
+
+	function bindControls(actions: {
+		previous: () => void;
+		next: () => void;
+		toggle: () => void;
+		select: (index: number) => void;
+		reset: () => void;
+	}) {
+		previous.addEventListener("click", actions.previous);
+		next.addEventListener("click", actions.next);
+		toggle.addEventListener("click", actions.toggle);
+		reset.addEventListener("click", actions.reset);
+		scrub.addEventListener("input", () => actions.select(Number(scrub.value)));
+	}
+
+	function fail(message: string) {
+		overlay.hidden = false;
+		statusTitle.textContent = "Unable to load the replay";
+		statusText.textContent = message;
+	}
+
+	return {
+		canvas,
+		setTeam,
+		setPlays,
+		showPlay,
+		setPlaying,
+		bindControls,
+		fail,
+		ready: () => {
+			overlay.hidden = true;
+		},
+	};
+}
+
+export type ReplayUI = ReturnType<typeof createReplayUI>;

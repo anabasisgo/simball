@@ -4,17 +4,15 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createFieldMarkings } from "./field-models";
 import { smooth } from "./math";
 import { createPlayer, loadPlayers } from "./players";
+import { createResetPath, sampleResetPath } from "./reset";
 import { playSituation, simulatePlay } from "./simulation";
 import { createStadium } from "./stadium";
 import type { Play, Team } from "./types";
 
 type Transition = {
 	started: number;
-	players: { position: THREE.Vector3; visible: boolean }[];
-	ball: THREE.Vector3;
-	ballVisible: boolean;
-	marker: THREE.Vector3;
-	markerVisible: boolean;
+	players: { position: THREE.Vector3; visible: boolean; facing: number; fallen: number }[];
+	paths?: { path: ReturnType<typeof createResetPath>; visible: boolean; stance: number }[];
 };
 
 export async function createField(canvas: HTMLCanvasElement, away: Team, home: Team) {
@@ -132,19 +130,44 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		simulatePlay(play, progress, models, away);
 		const previousFrame = transition;
 		if (previousFrame) {
-			const blend = smooth((performance.now() - previousFrame.started) / 1100);
+			previousFrame.paths ??= playerGroups.map((player, i) => ({
+				path: createResetPath(
+					previousFrame.players[i].position,
+					player.position,
+					previousFrame.players[i].facing,
+					player.rotation.y,
+					previousFrame.players[i].fallen,
+					i,
+				),
+				visible: player.visible,
+				stance: player.stanceAmount,
+			}));
+			const elapsed = (performance.now() - previousFrame.started) / 1000;
+			let finished = true;
 			playerGroups.forEach((player, i) => {
-				const previous = previousFrame.players[i];
-				player.position.lerpVectors(previous.position, player.position, blend);
-				player.visible = blend < 0.5 ? previous.visible || player.visible : player.visible;
+				const { path, visible, stance } = previousFrame.paths![i];
+				const motion = sampleResetPath(path, elapsed);
+				// Non-playing events hide the team without relocating its last position.
+				if (!visible) {
+					player.position.copy(path.from);
+					player.visible = previousFrame.players[i].visible && elapsed < 0.4;
+					if (elapsed < 0.4) finished = false;
+					return;
+				}
+				player.position.copy(motion.position);
+				player.rotation.y = motion.facing;
+				player.visible = true;
+				player.pose(
+					elapsed / 5.5,
+					motion.distance,
+					motion.speed,
+					motion.fallen > 0 ? "recover" : motion.settle > 0 ? "stance" : "run",
+					motion.fallen > 0 ? motion.fallen : stance * motion.settle,
+				);
+				if (!motion.done) finished = false;
 			});
-			ball.position.lerpVectors(previousFrame.ball, ball.position, blend);
-			marker.position.lerpVectors(previousFrame.marker, marker.position, blend);
-			if (blend < 0.5) {
-				ball.visible = previousFrame.ballVisible || ball.visible;
-				marker.visible = previousFrame.markerVisible || marker.visible;
-			}
-			if (blend >= 1) transition = null;
+			ball.visible = marker.visible = false;
+			if (finished) transition = null;
 		}
 		const situation = playSituation(play);
 		const now = performance.now();
@@ -195,11 +218,9 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 				players: playerGroups.map((player) => ({
 					position: player.position.clone(),
 					visible: player.visible,
+					facing: player.rotation.y,
+					fallen: player.fallAmount,
 				})),
-				ball: ball.position.clone(),
-				ballVisible: ball.visible,
-				marker: marker.position.clone(),
-				markerVisible: marker.visible,
 			};
 		}
 	}

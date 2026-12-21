@@ -3,8 +3,18 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
-export type PlayerPose = "stance" | "run" | "block" | "throw" | "catch" | "carry" | "tackle";
+export type PlayerPose =
+	| "stance"
+	| "run"
+	| "block"
+	| "throw"
+	| "catch"
+	| "carry"
+	| "tackle"
+	| "recover";
 export type Player = THREE.Group & {
+	fallAmount: number;
+	stanceAmount: number;
 	pose: (time: number, distance: number, speed: number, pose: PlayerPose, amount: number) => void;
 };
 
@@ -140,21 +150,32 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 	}
 	const mixer = new THREE.AnimationMixer(model);
 	const idle = mixer.clipAction(asset.animations.find((a) => a.name.endsWith("_Idle"))!).play();
+	const walk = mixer.clipAction(asset.animations.find((a) => a.name.endsWith("_Walk"))!).play();
 	const run = mixer.clipAction(asset.animations.find((a) => a.name.endsWith("_Run"))!).play();
 	model.scale.set(0.49, 0.43, 0.47);
 	player.add(model);
+	player.fallAmount = 0;
+	player.stanceAmount = 0;
+	const groundBounds = new THREE.Box3();
 	player.pose = (time, distance, speed, pose, amount) => {
 		for (const { bone, q, p } of rest) {
 			bone.quaternion.copy(q);
 			bone.position.copy(p);
 		}
-		const running = THREE.MathUtils.clamp(speed / 3, 0, 1);
-		idle.setEffectiveWeight(1 - running);
-		run.setEffectiveWeight(running);
+		const fallen =
+			pose === "tackle" || pose === "recover" ? THREE.MathUtils.clamp(amount, 0, 1) : 0;
+		const moving = THREE.MathUtils.clamp(speed / 1.5, 0, 1) * (1 - fallen);
+		const running = THREE.MathUtils.clamp((speed - 2) / 2, 0, 1);
+		idle.setEffectiveWeight(1 - moving);
+		walk.setEffectiveWeight(moving * (1 - running));
+		run.setEffectiveWeight(moving * running);
+		walk.time =
+			((distance / 1.1) * walk.getClip().duration + index * 0.09) % walk.getClip().duration;
 		idle.time = (time * 5.5 + index * 0.3) % idle.getClip().duration;
 		run.time =
 			((distance / 1.7) * run.getClip().duration + index * 0.09) % run.getClip().duration;
 		mixer.update(0);
+		player.stanceAmount = pose === "stance" ? amount : 0;
 		const crouch = pose === "stance" ? amount : pose === "block" ? 0.55 : 0;
 		bones.Torso.rotateX(crouch * 0.58);
 		bones.Body.position.y -= crouch * 0.003;
@@ -172,8 +193,20 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 			bones.UpperArmR.rotateX(-1.6 * amount);
 			bones.Torso.rotateY(-0.3 * amount);
 		}
-		model.rotation.x = pose === "tackle" ? amount * 1.3 : 0;
-		model.position.y = pose === "tackle" ? -amount * 0.75 : 0;
+		player.fallAmount = fallen;
+		const angle = fallen * Math.PI * 0.48;
+		model.rotation.x = angle;
+		// Rotate around the hips, then place the actual skinned body on the turf.
+		model.position.set(0, 1.05 * (1 - Math.cos(angle)) - fallen * 0.7, -1.05 * Math.sin(angle));
+		if (pose === "tackle" || pose === "recover") {
+			// Refresh the skinned mesh bind inverse before measuring. updateWorldMatrix
+			// skips SkinnedMesh.updateMatrixWorld and would measure the previous pose's transform.
+			player.updateWorldMatrix(true, false);
+			model.updateMatrixWorld(true);
+			groundBounds.setFromObject(model, true);
+			model.position.y += 0.055 - groundBounds.min.y;
+			model.updateMatrixWorld(true);
+		}
 	};
 	return player;
 }

@@ -6,6 +6,13 @@
       "skillPath": "skills/frontend-design/SKILL.md",
       "source": "anthropics/skills",
       "sourceType": "github"
+    },
+    "unslop": {
+      "commit": "82d2921c52370f23f29086de81ccfb600939c037",
+      "computedHash": "15a9ae72c4dc0cf39f9f97aa4de93e4f639e5e319ebda79f03be03dcf9064143",
+      "skillPath": ".agents/skills/unslop/SKILL.md",
+      "source": "poteto/noodle",
+      "sourceType": "github"
     }
   },
   "version": 2

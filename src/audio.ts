@@ -1,3 +1,4 @@
+import { createIcon } from "./icons";
 import { playSituation } from "./simulation";
 import type { Play, Team } from "./types";
 
@@ -17,6 +18,15 @@ export function createStadiumAudio(home: Team) {
 	const fired = new Set<string>();
 	const buffers = new Map<Sound, AudioBuffer>();
 	const active = new Set<AudioBufferSourceNode>();
+
+	function renderMuteButton() {
+		const label = enabled ? "Mute" : "Unmute";
+		button.replaceChildren(createIcon(enabled ? "volumeOff" : "volume"), label);
+		button.setAttribute("aria-pressed", String(!enabled));
+		button.setAttribute("aria-label", `${label} stadium audio`);
+		button.title = `${label} stadium audio`;
+	}
+	renderMuteButton();
 
 	function stop() {
 		for (const source of active) {
@@ -57,8 +67,7 @@ export function createStadiumAudio(home: Team) {
 		if (enabled) {
 			enabled = false;
 			stop();
-			button.textContent = "Sound off";
-			button.setAttribute("aria-pressed", "false");
+			renderMuteButton();
 			status.textContent = "";
 			return;
 		}
@@ -105,8 +114,7 @@ export function createStadiumAudio(home: Team) {
 				}),
 			);
 			enabled = true;
-			button.textContent = "Sound on";
-			button.setAttribute("aria-pressed", "true");
+			renderMuteButton();
 			status.textContent = playing ? "" : "Audio plays with the replay";
 		} catch (error) {
 			console.error("Stadium audio:", error);

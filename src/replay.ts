@@ -18,7 +18,9 @@ export function startReplay(
 
 	function showPlay(requestedIndex: number, scroll = true) {
 		const nextIndex = clamp(requestedIndex, 0, plays.length - 1);
-		if (nextIndex !== index) field.beginTransition();
+		if (nextIndex !== index) {
+			field.beginTransition();
+		}
 		index = nextIndex;
 		elapsed = 0;
 		ui.showPlay(plays[index], index, plays.length, scroll);
@@ -37,8 +39,9 @@ export function startReplay(
 		if (playing && !field.isTransitioning()) {
 			elapsed += deltaSeconds;
 			if (elapsed >= playDuration(plays[index])) {
-				if (index < plays.length - 1) showPlay(index + 1);
-				else {
+				if (index < plays.length - 1) {
+					showPlay(index + 1);
+				} else {
 					elapsed = playDuration(plays[index]);
 					setPlaying(false);
 				}
@@ -55,8 +58,9 @@ export function startReplay(
 		previous: () => showPlay(index - 1),
 		next: () => showPlay(index + 1),
 		toggle: () => {
-			if (!playing && index === plays.length - 1 && elapsed >= playDuration(plays[index]))
+			if (!playing && index === plays.length - 1 && elapsed >= playDuration(plays[index])) {
 				showPlay(0);
+			}
 			setPlaying(!playing);
 		},
 		select: showPlay,
@@ -69,8 +73,12 @@ export function startReplay(
 	requestAnimationFrame(frame);
 
 	return (nextPlays: Play[]) => {
-		plays.splice(0, plays.length, ...nextPlays);
+		plays = nextPlays;
 		ui.setPlays(plays, showPlay);
-		if (index >= plays.length) showPlay(plays.length - 1);
+		if (index >= plays.length) {
+			showPlay(plays.length - 1);
+		} else {
+			ui.showPlay(plays[index], index, plays.length, false);
+		}
 	};
 }

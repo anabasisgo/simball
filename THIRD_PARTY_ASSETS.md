@@ -16,7 +16,7 @@ Downloaded December 20, 2026. The licenses above come from the source pages.
 
 Simball generates the field texture, stadium, football equipment and jersey graphics. Reference images guided the design. Simball uses no assets from Madden.
 
-Simball estimates player routes and contact from play-by-play data. The grunt accompanies tackles. The short hut.mp3 call is original formant synthesis.
+Simball estimates player routes and contact from play-by-play data. The grunt accompanies tackles.
 
 [Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds) by Kenney, CC0 1.0, supplies step, snap, pad, hit and ground respectively from footstep_grass, impactGeneric_light, impactPunch_medium, impactPunch_heavy and impactSoft_heavy (variant 000). The [archive mirror](https://github.com/mge372585-png/kenney-audio-packs) includes Kenney’s license. These OGG clips were converted to 32 kHz MP3 at 80 kbps.
 

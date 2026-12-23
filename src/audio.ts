@@ -2,18 +2,7 @@ import { createIcon } from "./icons";
 import { playKind, playSituation, playTiming, playDuration } from "./simulation";
 import type { Play, Team } from "./types";
 
-const sounds = [
-	"crowd",
-	"cheer",
-	"boo",
-	"grunt",
-	"step",
-	"pad",
-	"ground",
-	"snap",
-	"hit",
-	"hut",
-] as const;
+const sounds = ["crowd", "cheer", "boo", "grunt", "step", "pad", "ground", "snap", "hit"] as const;
 type Sound = (typeof sounds)[number];
 
 export function createStadiumAudio(home: Team) {
@@ -22,6 +11,7 @@ export function createStadiumAudio(home: Team) {
 	const status = document.querySelector<HTMLOutputElement>("#sound-status")!;
 	let context: AudioContext | undefined;
 	let master: GainNode;
+	let field: BiquadFilterNode;
 	let enabled = false;
 	let playing = false;
 	let bed: AudioBufferSourceNode | undefined;
@@ -86,7 +76,7 @@ export function createStadiumAudio(home: Team) {
 		level.gain.setValueAtTime(0, now);
 		level.gain.linearRampToValueAtTime(
 			gain,
-			now + (source.loop ? 1.5 : name === "cheer" || name === "boo" ? 0.24 : 0.004),
+			now + (source.loop ? 1.5 : name === "cheer" || name === "boo" ? 0.54 : 0.006),
 		);
 		if (!source.loop) {
 			duration = Math.min(duration ?? Infinity, buffer.duration / rate);
@@ -94,7 +84,8 @@ export function createStadiumAudio(home: Team) {
 			level.gain.setValueAtTime(gain, now + Math.max(duration * 0.5, duration - tail));
 			level.gain.linearRampToValueAtTime(0, now + duration);
 		}
-		source.connect(level).connect(master);
+		const audience = source.loop || name === "cheer" || name === "boo";
+		source.connect(level).connect(audience ? master : field);
 		if (name === "cheer" || name === "boo") {
 			reactions.add(source);
 		}
@@ -130,7 +121,26 @@ export function createStadiumAudio(home: Team) {
 				master = context.createGain();
 				master.gain.value = Number(volume.value) / 100;
 				const compressor = context.createDynamicsCompressor();
+				compressor.threshold.value = -16;
+				compressor.ratio.value = 3;
+				compressor.release.value = 0.35;
 				master.connect(compressor).connect(context.destination);
+				// Roll off close-mic transients and give field effects a shared stadium reflection.
+				field = context.createBiquadFilter();
+				field.frequency.value = 4800;
+				field.Q.value = -3;
+				field.connect(master);
+				for (const [seconds, amount] of [
+					[0.046, 0.16],
+					[0.093, 0.085],
+					[0.157, 0.04],
+				]) {
+					const delay = context.createDelay();
+					delay.delayTime.value = seconds;
+					const reflection = context.createGain();
+					reflection.gain.value = amount;
+					field.connect(delay).connect(reflection).connect(master);
+				}
 			}
 			await Promise.allSettled(
 				sounds.map(async (name) => {
@@ -205,7 +215,7 @@ export function createStadiumAudio(home: Team) {
 				return;
 			}
 			if (enabled && !bed) {
-				sound("crowd", 0.27);
+				sound("crowd", 0.36);
 				status.textContent = "";
 			}
 			if (transitioning) {
@@ -220,25 +230,24 @@ export function createStadiumAudio(home: Team) {
 				}
 			};
 			if (!s.event && !s.kick) {
-				cue("hut", 0.15 - 0.35 / playDuration(play), () => sound("hut", 0.62));
-				cue("snap", timing.snap, () => sound("snap", 0.42));
-				cue("block", 0.29, () => sound("pad", 0.34));
+				cue("snap", timing.snap, () => sound("snap", 0.18));
+				cue("block", 0.29, () => sound("pad", 0.22));
 				if (s.pass && !s.incomplete) {
-					cue("catch", timing.arrival, () => sound("pad", 0.38, 1.16));
+					cue("catch", timing.arrival, () => sound("pad", 0.2, 1.16));
 				}
 				if (timing.contact !== null) {
 					cue("tackle", timing.contact, () => {
-						sound("hit", 0.72, 0.91);
-						sound("grunt", 0.38, 0.95);
+						sound("hit", 0.44, 0.91);
+						sound("grunt", 0.14, 0.95);
 					});
-					cue("land", timing.ground, () => sound("ground", 0.81));
+					cue("land", timing.ground, () => sound("ground", 0.46));
 				}
 				if (!s.incomplete && !s.sack) {
-					const stride = 0.25 / Math.max(3, Math.abs(s.end - s.start) + 4);
+					const stride = 0.29 / playDuration(play);
 					const step = Math.floor((progress - (s.pass ? timing.arrival : 0.28)) / stride);
-					if (step >= 0 && progress < (timing.contact ?? 0.91) && step % 5 === 0) {
+					if (step >= 0 && progress < (timing.contact ?? 0.91)) {
 						cue("step" + step, (s.pass ? timing.arrival : 0.28) + step * stride, () =>
-							sound("step", 0.14, step % 2 ? 1.06 : 0.94),
+							sound("step", 0.065, step % 2 ? 1.06 : 0.94),
 						);
 					}
 				}
@@ -255,7 +264,9 @@ export function createStadiumAudio(home: Team) {
 					const big =
 						/touchdown|interception|fumble/.test(playKind(play)) ||
 						Math.abs(s.end - s.start) > 18;
-					sound(cheer ? "cheer" : "boo", big ? 0.9 : 0.5, 1, big ? 6 : 3);
+					if (big || (cheer && Math.abs(s.end - s.start) >= 5)) {
+						sound(cheer ? "cheer" : "boo", big ? 0.46 : 0.21, 1, big ? 6 : 3);
+					}
 				});
 			}
 			last = progress;

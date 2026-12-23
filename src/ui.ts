@@ -95,7 +95,7 @@ export function createReplayUI() {
 		playType.textContent = play.type?.text || "Game event";
 		scrub.setAttribute("aria-valuetext", `Play ${index + 1} of ${total}`);
 		playTitle.textContent = play.shortText || play.type?.text || "Game event";
-		description.textContent = play.text || "No additional description available.";
+		description.textContent = play.text || "No description for this play.";
 		down.textContent =
 			play.start?.shortDownDistanceText ||
 			(play.start?.down ? `${play.start.down} & ${play.start.distance ?? "—"}` : "—");

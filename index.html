@@ -4,7 +4,7 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="theme-color" content="#ffffff" />
-		<title>Simball — Game replay</title>
+		<title>Simball · Game replay</title>
 	</head>
 	<body>
 		<div class="shell">
@@ -57,7 +57,7 @@
 						</div>
 					</div>
 					<div class="field-tools">
-						<span>Camera: drag to rotate; right-drag to pan; scroll to zoom.</span>
+						<span>Drag to rotate, right-drag to pan, or scroll to zoom.</span>
 						<div class="camera-actions">
 							<select id="camera-view" aria-label="Camera view">
 								<option value="broadcast">Broadcast</option>
@@ -115,9 +115,7 @@
 						</div>
 						<h1 id="play-title">Loading game data</h1>
 						<div class="play-body">
-							<p id="description">
-								Play descriptions will appear here when the capture is loaded.
-							</p>
+							<p id="description">Select a play to see its description.</p>
 							<dl class="play-facts">
 								<div>
 									<dt>Down &amp; distance</dt>
@@ -138,7 +136,7 @@
 						<span id="play-count">Loading</span>
 					</div>
 					<div class="timeline-columns" aria-hidden="true">
-						<span>No.</span><span>Clock</span><span>Event / situation</span>
+						<span>No.</span><span>Clock</span><span>Play details</span>
 					</div>
 					<div class="timeline" id="timeline" aria-label="Choose a play"></div>
 				</aside>
@@ -146,7 +144,7 @@
 
 			<footer class="app-footer">
 				<span>Source: ESPN</span>
-				<span>Player movement is simulated; it is not tracking footage.</span>
+				<span>Simball estimates player movement without tracking data.</span>
 			</footer>
 		</div>
 		<script type="module" src="/src/main.ts"></script>

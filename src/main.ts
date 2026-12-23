@@ -43,6 +43,11 @@ async function init() {
 				(await replay)(plays);
 				return;
 			}
+			for (const team of [away, home]) {
+				const hex = team.color?.replace(/^#/, "");
+				team.color =
+					hex && /^[a-f0-9]{6}$/i.test(hex) ? hex : team === away ? "a63c20" : "174f79";
+			}
 			ui.setTeam("away", away);
 			ui.setTeam("home", home);
 			replay = createField(ui.canvas, away, home).then((field) =>

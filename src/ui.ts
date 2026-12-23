@@ -49,7 +49,15 @@ export function createReplayUI() {
 	const timeline = element("timeline", "div");
 	let timelineButtons: HTMLButtonElement[] = [];
 
+	const teams = new Map<string, Team>();
+	function possession(play: Play) {
+		const ref = play.start?.team ?? play.team;
+		return teams.get(String(ref?.$key ?? ref?.id));
+	}
 	function setTeam(side: "away" | "home", team: Team) {
+		teams.set(String(team.id), team);
+		const panel = element(`${side}-score`, "strong").parentElement!;
+		panel.style.setProperty("--team", "#" + team.color);
 		element(`${side}-name`, "span").textContent = team.location || team.displayName || side;
 		element(`${side}-abbr`, "strong").textContent = team.abbreviation || "—";
 	}
@@ -60,6 +68,14 @@ export function createReplayUI() {
 		timelineButtons = plays.map((play, index) => {
 			const button = document.createElement("button");
 			button.type = "button";
+			const team = possession(play);
+			if (team) {
+				button.style.setProperty("--team", "#" + team.color);
+			}
+			if (/touchdown|field-goal-good/.test(play.type?.slug ?? "")) {
+				button.classList.add("scoring");
+			}
+
 			const number = document.createElement("span");
 			number.className = "timeline-index";
 			number.textContent = String(index + 1);
@@ -70,7 +86,12 @@ export function createReplayUI() {
 			title.textContent = play.shortText || play.type?.text || "Game event";
 			const subtitle = document.createElement("span");
 			subtitle.className = "timeline-context";
-			subtitle.textContent = play.start?.downDistanceText || play.type?.text || "";
+			subtitle.textContent = [
+				team?.abbreviation,
+				play.start?.downDistanceText || play.type?.text,
+			]
+				.filter(Boolean)
+				.join("  ");
 			const selection = document.createElement("span");
 			selection.className = "timeline-selection";
 			selection.textContent = "Selected play";
@@ -87,6 +108,14 @@ export function createReplayUI() {
 
 	function showPlay(play: Play, index: number, total: number, scroll: boolean) {
 		element("duration", "span").textContent = `${playDuration(play).toFixed(1)} s replay`;
+		for (const score of [awayScore, homeScore]) {
+			const team = possession(play);
+			const active =
+				!!team &&
+				team.abbreviation === score.parentElement?.querySelector(".team-abbr")?.textContent;
+			score.parentElement!.classList.toggle("possession", active);
+			score.parentElement!.setAttribute("aria-label", active ? "Possession" : "");
+		}
 		awayScore.textContent = String(play.awayScore ?? "—");
 		homeScore.textContent = String(play.homeScore ?? "—");
 		clock.textContent = play.clock?.displayValue || "—";

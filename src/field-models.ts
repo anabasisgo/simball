@@ -70,8 +70,8 @@ export function createFieldMarkings(away: Team, home: Team) {
 	for (let x = 0; x < 100; x += 10) {
 		rect(x + 5, 0, 10, 53.3, (x / 10) % 2 ? 0xa9bd84 : 0x183c18, 0.01, 0.075);
 	}
-	rect(-5, 0, 10, 53.3, 0x163a30, 0.015, 0.7);
-	rect(105, 0, 10, 53.3, 0x163a30, 0.015, 0.7);
+	rect(-5, 0, 10, 53.3, "#" + away.color, 0.015, 0.88);
+	rect(105, 0, 10, 53.3, "#" + home.color, 0.015, 0.88);
 	for (let x = 0; x <= 100; x += 5) {
 		rect(x, 0, 0.13, 53.3, 0xe2eade, 0.04, 0.85);
 		if (x > 0 && x < 100 && x % 10 === 0) {
@@ -84,14 +84,14 @@ export function createFieldMarkings(away: Team, home: Team) {
 		if (x % 5 === 0) {
 			continue;
 		}
-		for (const z of [-9.2, 9.2, -25.9, 25.9]) {
+		for (const z of [-3.08, 3.08, -25.9, 25.9]) {
 			rect(x, z, 0.09, 1.1, 0xf1f3e8, 0.05, 0.75);
 		}
 	}
 	rect(50, -26.65, 120, 0.22, 0xffffff, 0.05);
 	rect(50, 26.65, 120, 0.22, 0xffffff, 0.05);
-	textPlane(away.abbreviation, -5, 0, Math.PI / 2, 5, "#e7f1e4");
-	textPlane(home.abbreviation, 105, 0, -Math.PI / 2, 5, "#e7f1e4");
+	textPlane(away.abbreviation, -5, 0, Math.PI / 2, 7, "#e7f1e4");
+	textPlane(home.abbreviation, 105, 0, -Math.PI / 2, 7, "#e7f1e4");
 	for (const x of [-10, 110]) {
 		rect(x, 0, 0.22, 53.3, 0xffffff, 0.05);
 	}

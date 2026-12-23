@@ -341,8 +341,8 @@ input:disabled {
 	text-align: left;
 }
 .timeline button[aria-current="true"] {
-	border-left-color: var(--action);
-	background: var(--subtle);
+	border-left-color: var(--team, var(--action));
+ background:color-mix(in srgb,var(--team,var(--action)) 12%,white);
 }
 .timeline-index,
 .timeline time {
@@ -519,3 +519,31 @@ input:disabled {
 		flex-wrap: wrap;
 	}
 }
+
+/* Broadcast strip */
+.scoreboard {
+ background:#17283a;
+ color:white;
+ padding:0;
+ gap:0;
+ align-items:stretch;
+}
+.team {
+ background:color-mix(in srgb,var(--team,#17283a) 45%,#071425);
+ padding:10px clamp(6px,1.3vw,22px);
+ gap:4px;
+ border-bottom:4px solid var(--team,transparent);
+}
+.team:last-child { flex-direction:row-reverse; text-align:right }
+.team-name,.team-side { color:inherit }
+.team-abbr,.score,.team-name { text-shadow:0 1px 3px #0009 }
+.team.possession {border-bottom-color:#f2b544}
+.possession .team-abbr::after {
+ content:"";display:inline-block;width:0.54em;height:0.34em;background:#f2b544;
+ border-radius:70% 15%;margin-left:5px;vertical-align:middle;
+}
+.game-clock {display:grid;align-content:center;border:0}
+.game-clock small {color:#f2b544;font-weight:700}
+.timeline button {border-left:4px solid var(--team,#aab8bf)}
+.timeline .scoring b {text-decoration:underline 3px #f2b544;text-underline-offset:3px}
+@media(max-width:540px){.team-name > :last-child{display:none}.team-abbr{font-size:16px}.score{font-size:24px}}

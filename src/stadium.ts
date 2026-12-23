@@ -10,9 +10,9 @@ export function grassTexture() {
 	const image = ctx.createImageData(512, 512);
 	for (let i = 0; i < image.data.length; i += 4) {
 		const n = random() * 28;
-		image.data[i] = 66 + n * 0.7;
-		image.data[i + 1] = 96 + n;
-		image.data[i + 2] = 31 + n * 0.35;
+		image.data[i] = 36 + n * 0.7;
+		image.data[i + 1] = 104 + n;
+		image.data[i + 2] = 56 + n * 0.35;
 		image.data[i + 3] = 255;
 	}
 	ctx.putImageData(image, 0, 0);

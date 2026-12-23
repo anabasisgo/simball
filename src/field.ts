@@ -28,7 +28,7 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.15;
+	renderer.toneMappingExposure = 1.03;
 	const scene = new THREE.Scene();
 	scene.fog = new THREE.Fog(0x9dafb4, 100, 250);
 	const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 400);
@@ -94,8 +94,8 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 	}
 	scene.add(ball);
 	const marker = new THREE.Mesh(
-		new THREE.RingGeometry(0.75, 1.02, 24),
-		new THREE.MeshBasicMaterial({ color: 0xc9f476, side: THREE.DoubleSide }),
+		new THREE.RingGeometry(0.68, 0.76, 40),
+		new THREE.MeshBasicMaterial({ color: 0xf2b544, side: THREE.DoubleSide }),
 	);
 	marker.rotation.x = -Math.PI / 2;
 	marker.position.y = 0.1;

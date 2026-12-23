@@ -21,8 +21,8 @@ export function createStadiumAudio(home: Team) {
 
 	function renderMuteButton() {
 		const label = enabled ? "Mute" : "Unmute";
-		button.replaceChildren(createIcon(enabled ? "volumeOff" : "volume"), label);
-		button.setAttribute("aria-pressed", String(!enabled));
+		button.classList.toggle("sound-on", enabled);
+		button.replaceChildren(createIcon(enabled ? "volume" : "volumeOff"), label);
 		button.setAttribute("aria-label", `${label} stadium audio`);
 		button.title = `${label} stadium audio`;
 	}
@@ -126,7 +126,7 @@ export function createStadiumAudio(home: Team) {
 			);
 			enabled = true;
 			renderMuteButton();
-			status.textContent = playing ? "" : "Audio plays with the replay";
+			status.textContent = playing ? "" : "Press Play to hear stadium audio.";
 		} catch (error) {
 			console.error("Stadium audio:", error);
 			status.textContent = "Audio unavailable. Try again.";

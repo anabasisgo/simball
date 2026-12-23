@@ -506,7 +506,7 @@ input:disabled {
 #sound-status {
 	color: var(--muted);
 }
-#sound-toggle[aria-pressed="false"] {
+#sound-toggle.sound-on {
 	background: #e8f0e7;
 	border-color: #397049;
 	color: #234b30;

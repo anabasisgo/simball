@@ -7,12 +7,16 @@ function element<K extends keyof HTMLElementTagNameMap>(
 	tag: K,
 ): HTMLElementTagNameMap[K] {
 	const result = document.getElementById(id);
-	if (!result || result.localName !== tag) throw new Error(`Expected <${tag}> with id "${id}".`);
+	if (!result || result.localName !== tag) {
+		throw new Error(`Expected <${tag}> with id "${id}".`);
+	}
 	return result as HTMLElementTagNameMap[K];
 }
 
 function periodLabel(period = 0) {
-	if (period <= 4) return `Q${period || "—"}`;
+	if (period <= 4) {
+		return `Q${period || "—"}`;
+	}
 	return period === 5 ? "OT" : `OT ${period - 4}`;
 }
 
@@ -76,7 +80,9 @@ export function createReplayUI() {
 			return button;
 		});
 		timeline.replaceChildren(...timelineButtons);
-		for (const control of [scrub, previous, toggle, next]) control.disabled = false;
+		for (const control of [scrub, previous, toggle, next]) {
+			control.disabled = false;
+		}
 	}
 
 	function showPlay(play: Play, index: number, total: number, scroll: boolean) {
@@ -106,11 +112,15 @@ export function createReplayUI() {
 					const top =
 						button.getBoundingClientRect().top - timeline.getBoundingClientRect().top;
 					const bottom = top + button.offsetHeight;
-					if (top < 0) timeline.scrollTop += top;
-					else if (bottom > timeline.clientHeight)
+					if (top < 0) {
+						timeline.scrollTop += top;
+					} else if (bottom > timeline.clientHeight) {
 						timeline.scrollTop += bottom - timeline.clientHeight;
+					}
 				}
-			} else button.removeAttribute("aria-current");
+			} else {
+				button.removeAttribute("aria-current");
+			}
 		});
 	}
 

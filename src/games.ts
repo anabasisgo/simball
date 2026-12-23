@@ -1,9 +1,13 @@
 const container = document.querySelector<HTMLElement>("#games");
-if (!container) throw new Error("Game list container not found.");
+if (!container) {
+	throw new Error("Game list container not found.");
+}
 
 try {
 	const response = await fetch("/api/games");
-	if (!response.ok) throw new Error("Could not load games.");
+	if (!response.ok) {
+		throw new Error("Could not load games.");
+	}
 
 	const data = await response.json();
 	container.textContent = "";
@@ -17,8 +21,9 @@ try {
 		container.append(row);
 	}
 
-	if (!container.childElementCount)
+	if (!container.childElementCount) {
 		container.textContent = "No games found on the current scoreboard.";
+	}
 } catch (error) {
 	container.textContent = error instanceof Error ? error.message : "Could not load games.";
 }

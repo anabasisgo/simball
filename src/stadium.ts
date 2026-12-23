@@ -64,7 +64,9 @@ export function createStadium() {
 		// Benches, equipment coolers and sideline chain crew markers.
 		for (const x of [22, 37, 63, 78]) {
 			box(8, 0.15, 1.1, x, 0.8, side * 31, 0xc3cac7);
-			for (const dx of [-3, 3]) box(0.15, 0.7, 0.7, x + dx, 0.4, side * 31, 0x575f60);
+			for (const dx of [-3, 3]) {
+				box(0.15, 0.7, 0.7, x + dx, 0.4, side * 31, 0x575f60);
+			}
 			box(0.8, 0.8, 0.8, x + 5, 0.4, side * 31, 0xe96c20);
 		}
 		for (const x of [40, 50]) {
@@ -79,7 +81,9 @@ export function createStadium() {
 	}
 	for (const end of [-1, 1]) {
 		const x = end < 0 ? -10 : 110;
-		for (const z of [-26.2, 26.2]) box(0.22, 0.55, 0.22, x, 0.28, z, 0xfa6e19);
+		for (const z of [-26.2, 26.2]) {
+			box(0.22, 0.55, 0.22, x, 0.28, z, 0xfa6e19);
+		}
 		const yellow = new THREE.MeshStandardMaterial({
 			color: 0xffcb32,
 			metalness: 0.15,
@@ -100,8 +104,9 @@ export function createStadium() {
 		pole(new THREE.Vector3(rear, 0, 0), new THREE.Vector3(rear, 3, 0), 0.16);
 		pole(new THREE.Vector3(rear, 3, 0), new THREE.Vector3(x, 3.4, 0));
 		pole(new THREE.Vector3(x, 3.4, -3.1), new THREE.Vector3(x, 3.4, 3.1));
-		for (const z of [-3.1, 3.1])
+		for (const z of [-3.1, 3.1]) {
 			pole(new THREE.Vector3(x, 3.4, z), new THREE.Vector3(x, 10, z));
+		}
 		box(0.6, 1.9, 0.6, rear, 0.95, 0, 0x173f47);
 	}
 	const count = 13 * 116 * 2;
@@ -116,8 +121,8 @@ export function createStadium() {
 		0x1d353e, 0x2389a0, 0xced9cf, 0xdcc79f, 0x172126, 0x737f86, 0xededdd, 0xbc6d37,
 	];
 	let n = 0;
-	for (const side of [-1, 1])
-		for (let row = 0; row < 13; row++)
+	for (const side of [-1, 1]) {
+		for (let row = 0; row < 13; row++) {
 			for (let seat = 0; seat < 116; seat++) {
 				const hash = (seat * 73 + row * 131 + side * 17 + 1000) % 97;
 				dummy.position.set(
@@ -130,8 +135,10 @@ export function createStadium() {
 				crowd.setMatrixAt(n, dummy.matrix);
 				crowd.setColorAt(n++, color.setHex(palette[hash % palette.length]));
 			}
+		}
+	}
 	group.add(crowd);
-	for (const x of [-15, 115])
+	for (const x of [-15, 115]) {
 		for (const z of [-52, 52]) {
 			box(0.45, 25, 0.45, x, 12.5, z, 0x879492);
 			const lights = box(7, 2.5, 0.5, x, 25, z, 0x414d53);
@@ -143,5 +150,6 @@ export function createStadium() {
 			bulbs.position.set(0, 0, 0.3);
 			lights.add(bulbs);
 		}
+	}
 	return group;
 }

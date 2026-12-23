@@ -120,7 +120,9 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 	function resize() {
 		const w = canvas.clientWidth,
 			h = canvas.clientHeight;
-		if (!w || !h) return;
+		if (!w || !h) {
+			return;
+		}
 		renderer.setSize(w, h, false);
 		camera.aspect = w / h;
 		camera.updateProjectionMatrix();
@@ -151,7 +153,9 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 				if (!visible) {
 					player.position.copy(path.from);
 					player.visible = previousFrame.players[i].visible && elapsed < 0.4;
-					if (elapsed < 0.4) finished = false;
+					if (elapsed < 0.4) {
+						finished = false;
+					}
 					return;
 				}
 				player.position.copy(motion.position);
@@ -164,10 +168,14 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 					motion.fallen > 0 ? "recover" : motion.settle > 0 ? "stance" : "run",
 					motion.fallen > 0 ? motion.fallen : stance * motion.settle,
 				);
-				if (!motion.done) finished = false;
+				if (!motion.done) {
+					finished = false;
+				}
 			});
 			ball.visible = marker.visible = false;
-			if (finished) transition = null;
+			if (finished) {
+				transition = null;
+			}
 		}
 		const situation = playSituation(play);
 		const now = performance.now();
@@ -196,7 +204,9 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 					finish,
 				);
 			}
-			if (!wide) offset.multiplyScalar(Math.max(1, Math.sqrt(1.1 / camera.aspect)));
+			if (!wide) {
+				offset.multiplyScalar(Math.max(1, Math.sqrt(1.1 / camera.aspect)));
+			}
 			const amount = cameraReady ? 1 - Math.exp(-cameraDelta / 0.2) : 1;
 			controls.target.lerp(target, amount);
 			camera.position.lerp(target.clone().add(offset), amount);

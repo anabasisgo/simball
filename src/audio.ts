@@ -36,10 +36,13 @@ export function createStadiumAudio(home: Team) {
 		bed = undefined;
 	}
 	function sound(name: Sound, gain: number, rate = 1, duration?: number) {
-		if (!enabled || !playing || document.hidden || !context || context.state !== "running")
+		if (!enabled || !playing || document.hidden || !context || context.state !== "running") {
 			return;
+		}
 		const buffer = buffers.get(name);
-		if (!buffer) return;
+		if (!buffer) {
+			return;
+		}
 		const source = context.createBufferSource();
 		const level = context.createGain();
 		source.buffer = buffer;
@@ -60,8 +63,12 @@ export function createStadiumAudio(home: Team) {
 		};
 		active.add(source);
 		source.start();
-		if (duration) source.stop(now + duration);
-		if (source.loop) bed = source;
+		if (duration) {
+			source.stop(now + duration);
+		}
+		if (source.loop) {
+			bed = source;
+		}
 	}
 	button.addEventListener("click", async () => {
 		if (enabled) {
@@ -84,11 +91,15 @@ export function createStadiumAudio(home: Team) {
 			}
 			await Promise.all(
 				(["crowd", "cheer", "boo", "grunt"] as Sound[]).map(async (name) => {
-					if (buffers.has(name)) return;
+					if (buffers.has(name)) {
+						return;
+					}
 					const response = await fetch(
 						`${import.meta.env.BASE_URL}assets/audio/${name}.mp3`,
 					);
-					if (!response.ok) throw new Error(`Audio HTTP ${response.status}`);
+					if (!response.ok) {
+						throw new Error(`Audio HTTP ${response.status}`);
+					}
 					let decoded = await context!.decodeAudioData(await response.arrayBuffer());
 					if (name === "crowd") {
 						const fade = Math.floor(decoded.sampleRate * 1.5);
@@ -124,11 +135,14 @@ export function createStadiumAudio(home: Team) {
 		}
 	});
 	volume.addEventListener("input", () => {
-		if (context && master)
+		if (context && master) {
 			master.gain.setTargetAtTime(Number(volume.value) / 100, context.currentTime, 0.05);
+		}
 	});
 	document.addEventListener("visibilitychange", () => {
-		if (document.hidden) stop();
+		if (document.hidden) {
+			stop();
+		}
 	});
 	return {
 		update(play: Play, progress: number, running: boolean) {
@@ -159,9 +173,11 @@ export function createStadiumAudio(home: Team) {
 				cue("set", 0.045, () => sound("grunt", 0.5, 0.85));
 				cue("snap", 0.125, () => sound("grunt", 0.65, 1.15));
 				cue("contact", 0.29, () => sound("grunt", 0.5, 0.95));
-				if (!s.incomplete) cue("tackle", 0.85, () => sound("grunt", 0.85, 0.8));
+				if (!s.incomplete) {
+					cue("tackle", 0.85, () => sound("grunt", 0.85, 0.8));
+				}
 			}
-			if (!s.event)
+			if (!s.event) {
 				cue("reaction", 0.74, () => {
 					const ref = play.start?.team ?? play.team;
 					const homePossession = String(ref?.$key ?? ref?.id) === String(home.id);
@@ -175,6 +191,7 @@ export function createStadiumAudio(home: Team) {
 						Math.abs(s.end - s.start) > 18;
 					sound(cheer ? "cheer" : "boo", big ? 0.9 : 0.5, 1, big ? 6 : 3);
 				});
+			}
 			last = progress;
 		},
 	};

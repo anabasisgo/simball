@@ -39,12 +39,21 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 				const material = (original as THREE.MeshStandardMaterial).clone();
 				material.metalness = 0;
 				material.roughness = 0.88;
-				if (material.name === "Shirt") material.color.set(home ? color : "#f0efdf");
-				if (material.name === "Pants") material.color.set(home ? "#d3d9dc" : "#e5e4db");
-				if (material.name === "Socks") material.color.set(color);
-				if (material.name === "Skin")
+				if (material.name === "Shirt") {
+					material.color.set(home ? color : "#f0efdf");
+				}
+				if (material.name === "Pants") {
+					material.color.set(home ? "#d3d9dc" : "#e5e4db");
+				}
+				if (material.name === "Socks") {
+					material.color.set(color);
+				}
+				if (material.name === "Skin") {
 					material.color.set(["#9b623e", "#633d29", "#c18e65", "#493026"][index % 4]);
-				if (material.name === "Hair") material.color.set("#292521");
+				}
+				if (material.name === "Hair") {
+					material.color.set("#292521");
+				}
 				return material;
 			};
 			node.material = Array.isArray(node.material)
@@ -81,8 +90,9 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 	const helmet = equipment(new THREE.SphereGeometry(0.59, 12, 8), shell, [0, 4.5, 0.04], "Head");
 	helmet.scale.multiply(new THREE.Vector3(0.9, 1, 1.08));
 	equipment(new THREE.BoxGeometry(0.76, 0.31, 0.12), dark, [0, 4.36, 0.59], "Head");
-	for (const y of [4.12, 4.27])
+	for (const y of [4.12, 4.27]) {
 		equipment(new THREE.BoxGeometry(0.78, 0.055, 0.055), dark, [0, y, 0.72], "Head");
+	}
 	for (const x of [-0.36, 0.36]) {
 		equipment(new THREE.BoxGeometry(0.05, 0.42, 0.22), dark, [x, 4.25, 0.65], "Head");
 		equipment(new THREE.SphereGeometry(0.13, 8, 6), white, [x * 1.35, 4.25, 0.23], "Head");
@@ -146,7 +156,9 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 			[0, 3.45, side > 0 ? 0.55 : -0.4],
 			"Torso",
 		);
-		if (side < 0) decal.rotateY(Math.PI);
+		if (side < 0) {
+			decal.rotateY(Math.PI);
+		}
 	}
 	const mixer = new THREE.AnimationMixer(model);
 	const idle = mixer.clipAction(asset.animations.find((a) => a.name.endsWith("_Idle"))!).play();

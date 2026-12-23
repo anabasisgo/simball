@@ -1,24 +1,25 @@
 # Third-party assets
 
-All shipped assets are served locally. In-app attribution is available at `public/credits.html`.
+Simball serves these files locally. See the [in-app credits](public/credits.html) for attribution.
 
-| File                              | Work / author                                                      | Source                                                   | License   | Use / modifications                                                                                                           |
-| --------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `public/assets/models/player.glb` | Man (Animated Men Pack), Quaternius                                | https://poly.pizza/m/HMnuH5geEG                          | CC0 1.0   | Original GLB retained. Runtime recoloring, rig-attached football equipment, idle/run blending and football pose overlays.     |
-| `public/assets/audio/crowd.mp3`   | Ambience, Large Crowd, A.wav, InspectorJ (www.jshaw.co.uk)         | https://freesound.org/people/InspectorJ/sounds/403180/   | CC BY 4.0 | Derived from Freesound HQ MP3 preview; normalized and reencoded. Runtime gain adjustment and loop crossfade.                  |
-| `public/assets/audio/cheer.mp3`   | Crowd Cheer, FoolBoyMedia                                          | https://freesound.org/people/FoolBoyMedia/sounds/397434/ | CC0 1.0   | Derived from Freesound HQ MP3 preview; normalized and reencoded. Runtime faded excerpts.                                      |
-| `public/assets/audio/boo.mp3`     | Booing Crowd, NeoSpica                                             | https://freesound.org/people/NeoSpica/sounds/504621/     | CC0 1.0   | Derived from Freesound HQ MP3 preview; normalized and reencoded. Runtime faded excerpts.                                      |
-| `public/assets/audio/grunt.mp3`   | GruntM.ogg, egomassive; derived from Male Grunts by That Sound Guy | https://freesound.org/people/egomassive/sounds/536751/   | CC0 1.0   | Derived from Freesound HQ MP3 preview; normalized and reencoded. Runtime playback-rate changes for exertion and contact cues. |
+| File                              | Work / author                                                      | Source                                                   | License   | Use / modifications                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `public/assets/models/player.glb` | Man (Animated Men Pack), Quaternius                                | https://poly.pizza/m/HMnuH5geEG                          | CC0 1.0   | Simball recolors the original GLB, attaches equipment to the rig and blends football poses with the idle and run animations. |
+| `public/assets/audio/crowd.mp3`   | Ambience, Large Crowd, A.wav, InspectorJ (www.jshaw.co.uk)         | https://freesound.org/people/InspectorJ/sounds/403180/   | CC BY 4.0 | Simball adjusts the crowd volume and crossfades the loop.                                                                    |
+| `public/assets/audio/cheer.mp3`   | Crowd Cheer, FoolBoyMedia                                          | https://freesound.org/people/FoolBoyMedia/sounds/397434/ | CC0 1.0   | Simball fades short clips in and out during plays.                                                                           |
+| `public/assets/audio/boo.mp3`     | Booing Crowd, NeoSpica                                             | https://freesound.org/people/NeoSpica/sounds/504621/     | CC0 1.0   | Simball fades short clips in and out during plays.                                                                           |
+| `public/assets/audio/grunt.mp3`   | GruntM.ogg, egomassive; derived from Male Grunts by That Sound Guy | https://freesound.org/people/egomassive/sounds/536751/   | CC0 1.0   | Simball varies playback speed for exertion and contact sounds.                                                               |
 
 Licenses: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Downloaded December 20, 2026. Source pages explicitly identify the licenses above.
-No assets were taken from Madden. Reference images are used only for visual direction.
+Downloaded December 20, 2026. The licenses above come from the source pages.
 
-The field texture, stadium, football equipment and jersey graphics are generated by this project. Player routes and contact animations are illustrative and do not claim tracking accuracy. The voice sample is an exertion grunt, not a recorded spoken quarterback cadence.
+Simball generates the field texture, stadium, football equipment and jersey graphics. Reference images guided the design. Simball uses no assets from Madden.
+
+Simball estimates player routes and contact from play-by-play data. The voice clip is a grunt, with no spoken quarterback calls.
 
 ## Audio encoding
 
-All four recordings are downmixed to mono and reencoded as **32 kbps MP3 at 22,050 Hz**. FFmpeg two-pass `loudnorm` targets **−18 LUFS integrated**, **−2 dBTP true peak**, and **9 LU loudness range**, measuring after downmixing and resampling. Metadata is stripped. Post-encoding measurements range from −18.27 to −18.50 LUFS, with true peaks below −2 dBTP.
+All four recordings come from Freesound's high-quality MP3 previews. After downmixing to mono and resampling to 22,050 Hz, FFmpeg's two-pass `loudnorm` targeted −18 LUFS integrated loudness, −2 dBTP true peak and a 9 LU loudness range. The final 32 kbps MP3s measure between −18.50 and −18.27 LUFS, with true peaks below −2 dBTP.
 
-Combined download size: **2,910,134 → 522,208 bytes (82.1% smaller)**. Original clip lengths are retained; MP3 encoder padding may appear in container durations. Runtime volume, fades, pitch variation, and crowd-loop crossfading still apply.
+Reencoding and stripping metadata reduced the total size from 2,910,134 to 522,208 bytes (82.1% smaller). The clips kept their original lengths, though MP3 encoder padding can affect the reported durations.

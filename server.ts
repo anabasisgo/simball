@@ -21,8 +21,14 @@ async function fetchEspn(path: string) {
 }
 
 app.get("/api/games", async (c) => {
+	const week = c.req.query("week");
+	if (week !== undefined && !/^\d{4}-[123]-[1-9]\d?$/.test(week)) {
+		return c.json({ error: "Invalid NFL week" }, 400);
+	}
+	const [year, type, number] = week?.split("-") ?? [];
+	const query = week ? `?dates=${year}&seasontype=${type}&week=${number}` : "";
 	try {
-		return c.json(await fetchEspn("/scoreboard"));
+		return c.json(await fetchEspn("/scoreboard" + query));
 	} catch {
 		return c.json({ error: "ESPN scoreboard unavailable" }, 502);
 	}

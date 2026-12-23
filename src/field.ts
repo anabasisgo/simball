@@ -31,7 +31,8 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
 	renderer.toneMappingExposure = 1.03;
 	const scene = new THREE.Scene();
-	scene.fog = new THREE.Fog(0x9dafb4, 100, 250);
+	const fog = new THREE.Fog(0x9dafb4, 100, 250);
+	scene.fog = fog;
 	const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 400);
 	camera.position.set(28, 42, 55);
 	const controls = new OrbitControls(camera, canvas);
@@ -236,11 +237,20 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 			);
 			if (wide) {
 				focus.set(50, 0.5, 0);
-				offset.set(-5, 86, 66);
+				// Fit both end zones and sidelines with a small margin at an 8° tilt.
+				const tilt = THREE.MathUtils.degToRad(8);
+				const distance =
+					Math.max(64 / camera.aspect, 30) /
+						Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) +
+					27 * Math.sin(tilt);
+				offset.set(0, Math.cos(tilt), Math.sin(tilt)).multiplyScalar(distance);
+				controls.maxDistance = Math.max(150, distance + 10);
 			} else if (situation.event) {
 				offset.set(-12, 28, 36);
 			}
-			offset.multiplyScalar(Math.max(1, Math.sqrt(1.1 / camera.aspect)));
+			if (!wide) {
+				offset.multiplyScalar(Math.max(1, Math.sqrt(1.1 / camera.aspect)));
+			}
 			const ease = transition ? 0.68 : aerial ? 0.15 : 0.24;
 			const amount =
 				cameraReady && !(cut && replaying) ? 1 - Math.exp(-cameraDelta / ease) : 1;
@@ -292,6 +302,8 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		},
 		setWide: (value: boolean) => {
 			wide = value;
+			scene.fog = wide ? null : fog;
+			controls.maxDistance = 150;
 			manualCamera = false;
 			cameraReady = false;
 		},

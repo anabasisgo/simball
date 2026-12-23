@@ -76,6 +76,7 @@ export function startReplay(
 			progress,
 			replaying ? clamp(1 - remaining / replaySeconds, 0, 1) : null,
 		);
+		ui.showWalkSkip(field.isTransitioning());
 		audio.update(
 			plays[index],
 			progress,
@@ -108,6 +109,15 @@ export function startReplay(
 					setPlaying(false);
 				}
 			}
+		},
+		skipWalk() {
+			if (!field.isTransitioning()) {
+				return;
+			}
+			field.skipTransition();
+			field.update(plays[index], 0);
+			ui.showWalkSkip(false);
+			lastTime = performance.now();
 		},
 		reset: field.reset,
 		wide: field.setWide,

@@ -17,20 +17,34 @@ test("walking back overlaps only active slow-motion time", (t) => {
 	});
 	let actions!: Parameters<ReplayUI["bindControls"]>[0];
 	let replay = false;
+	let walking = false;
+	let skipVisible = false;
+	let current: Play | undefined;
+	let progress = 0;
 	const plays = [1, 2].map((sequenceNumber) => ({ sequenceNumber, type: { text: "Rush" } }));
 	const resets: { play?: Play; seconds: number }[] = [];
 	startReplay(
 		plays,
 		{
-			update() {},
-			isTransitioning: () => false,
+			update(play, time) {
+				current = play;
+				progress = time;
+			},
+			isTransitioning: () => walking,
+			skipTransition() {
+				walking = false;
+			},
 			reset() {},
 			setWide() {},
 			beginTransition(play, seconds = 0) {
+				walking = true;
 				resets.push({ play, seconds });
 			},
 		},
 		{
+			showWalkSkip(visible) {
+				skipVisible = visible;
+			},
 			setPlays() {},
 			setPlaying() {},
 			ready() {},
@@ -54,10 +68,21 @@ test("walking back overlaps only active slow-motion time", (t) => {
 	}
 	tick(60);
 	assert.ok(replay);
+	assert.equal(skipVisible, false);
 	actions.toggle();
 	tick(30);
 	actions.toggle();
 	tick(49);
+	assert.ok(skipVisible);
+	actions.toggle();
+	actions.skipWalk();
+	tick(2);
+	assert.equal(skipVisible, false);
+	assert.equal(current, plays[1]);
+	assert.equal(progress, 0);
+	actions.toggle();
+	tick(1);
+	assert.ok(progress > 0);
 	assert.equal(resets.length, 1);
 	assert.equal(resets[0].play, plays[0]);
 	assert.ok(Math.abs(resets[0].seconds - 5.2) < 0.11);

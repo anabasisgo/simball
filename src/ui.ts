@@ -22,6 +22,7 @@ function periodLabel(period = 0) {
 
 export function createReplayUI() {
 	const slowReplay = element("slow-replay", "input");
+	const skipWalk = element("skip-walk", "button");
 	const badge = element("replay-badge", "output");
 	const canvas = element("field", "canvas");
 	const reset = element("camera-reset", "button");
@@ -168,6 +169,7 @@ export function createReplayUI() {
 		next: () => void;
 		toggle: () => void;
 		select: (index: number) => void;
+		skipWalk: () => void;
 		reset: () => void;
 		slow: (enabled: boolean) => void;
 		wide: (value: boolean) => void;
@@ -177,6 +179,7 @@ export function createReplayUI() {
 		previous.addEventListener("click", actions.previous);
 		next.addEventListener("click", actions.next);
 		toggle.addEventListener("click", actions.toggle);
+		skipWalk.addEventListener("click", actions.skipWalk);
 		reset.addEventListener("click", actions.reset);
 		element("camera-view", "select").addEventListener("change", (event) =>
 			actions.wide((event.target as HTMLSelectElement).value === "wide"),
@@ -192,6 +195,14 @@ export function createReplayUI() {
 
 	return {
 		canvas,
+		showWalkSkip(visible: boolean) {
+			if (skipWalk.hidden === visible) {
+				if (!visible && document.activeElement === skipWalk) {
+					toggle.focus({ preventScroll: true });
+				}
+				skipWalk.hidden = !visible;
+			}
+		},
 		showReplay: (active: boolean) => {
 			badge.hidden = !active;
 		},

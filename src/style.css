@@ -551,6 +551,23 @@ input:disabled {
 .camera-actions,.field-tools { flex-wrap:wrap }
 .slow-option {display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
 .slow-option input {width:16px;height:16px;margin:0}
+#skip-walk[hidden] {
+ display: none;
+}
+#skip-walk {
+ position: absolute;
+ right: 14px;
+ bottom: 14px;
+ min-height: 40px;
+ background: #17283a;
+ color: white;
+ border-color: white;
+ font-weight: 700;
+}
+#skip-walk:hover, #skip-walk:focus-visible {
+ background: #f2b544;
+ color: #17283a;
+}
 #replay-badge {
  position:absolute;
  left:14px;

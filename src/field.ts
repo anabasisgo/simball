@@ -283,6 +283,9 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		update,
 		beginTransition,
 		isTransitioning: () => transition !== null,
+		skipTransition() {
+			transition = null;
+		},
 		reset: () => {
 			manualCamera = false;
 			cameraReady = false;

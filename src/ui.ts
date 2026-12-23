@@ -21,6 +21,8 @@ function periodLabel(period = 0) {
 }
 
 export function createReplayUI() {
+	const slowReplay = element("slow-replay", "input");
+	const badge = element("replay-badge", "output");
 	const canvas = element("field", "canvas");
 	const reset = element("camera-reset", "button");
 	const scrub = element("scrub", "input");
@@ -167,8 +169,11 @@ export function createReplayUI() {
 		toggle: () => void;
 		select: (index: number) => void;
 		reset: () => void;
+		slow: (enabled: boolean) => void;
 		wide: (value: boolean) => void;
 	}) {
+		slowReplay.addEventListener("change", () => actions.slow(slowReplay.checked));
+		actions.slow(slowReplay.checked);
 		previous.addEventListener("click", actions.previous);
 		next.addEventListener("click", actions.next);
 		toggle.addEventListener("click", actions.toggle);
@@ -187,6 +192,9 @@ export function createReplayUI() {
 
 	return {
 		canvas,
+		showReplay: (active: boolean) => {
+			badge.hidden = !active;
+		},
 		setTeam,
 		setPlays,
 		showPlay,

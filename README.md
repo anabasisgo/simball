@@ -47,3 +47,5 @@ The gold underline marks starting possession. The play list uses team colors and
 ESPN supplies play outcomes and field position. Simball estimates routes, pursuit, contact and ball flight from those events. Jersey numbers and player builds represent positions and may differ from the actual lineup.
 
 Choose Unmute to load local stadium audio. The crowd continues between plays while individual effects follow the simulated snap, contact and landing. Pausing or muting fades the mix. See [asset credits](THIRD_PARTY_ASSETS.md).
+
+Broadcast follows the ball with a sweeping camera. Enable **Slow-motion replays** to see the last 2.6 seconds of each play again at half speed before advancing. The replay uses a second aerial angle in automatic Broadcast mode. Full field and manual views keep your framing. Crowd ambience continues without repeating the field effects. Uncheck the option or choose Next to skip the replay.

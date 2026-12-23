@@ -219,6 +219,7 @@ export function createStadiumAudio(home: Team) {
 				status.textContent = "";
 			}
 			if (transitioning) {
+				last = progress;
 				return;
 			}
 			const timing = playTiming(play);

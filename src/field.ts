@@ -129,7 +129,11 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		camera.updateProjectionMatrix();
 	}
 
-	function update(play: Play, progress: number) {
+	let lastReplay = false;
+	const previousBall = new THREE.Vector3();
+	const velocity = new THREE.Vector3();
+	let previousPlay: Play["sequenceNumber"] | undefined;
+	function update(play: Play, progress: number, replayProgress: number | null = null) {
 		simulatePlay(play, progress, models, away);
 		const previousFrame = transition;
 		if (previousFrame) {
@@ -182,40 +186,65 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		const now = performance.now();
 		const cameraDelta = Math.min((now - lastCameraTime) / 1000, 0.1);
 		lastCameraTime = now;
+		const replaying = replayProgress !== null;
+		const cut = lastReplay !== replaying;
+		const changed = previousPlay !== play.sequenceNumber;
+		if (cut || changed || !cameraReady) {
+			velocity.set(0, 0, 0);
+		} else if (cameraDelta > 0) {
+			const measured = ball.position.clone().sub(previousBall).divideScalar(cameraDelta);
+			measured.y = 0;
+			velocity.lerp(measured.clampLength(0, 32), 1 - Math.exp(-cameraDelta / 0.17));
+		}
+		previousBall.copy(ball.position);
+		previousPlay = play.sequenceNumber;
+		lastReplay = replaying;
 		if (!manualCamera) {
-			// Establish the formation, then move in with the ball as the play develops.
-			const follow = smooth((progress - 0.14) / 0.3);
-			const finish = reduced.matches ? 0 : smooth((progress - 0.64) / 0.22);
-			const focusX = THREE.MathUtils.lerp(situation.start - 1, ball.position.x + 1.5, follow);
-			const target = wide
-				? new THREE.Vector3(50, 0.5, 0)
-				: new THREE.Vector3(
-						THREE.MathUtils.clamp(focusX, -5, 105),
-						0.9 + Math.min(2, Math.max(0, ball.position.y - 1.5) * 0.3) * follow,
-						ball.position.z * follow,
-					);
-			const offset = wide
-				? new THREE.Vector3(-5, 86, 66)
-				: new THREE.Vector3(-8, 11, 16).lerp(new THREE.Vector3(-6, 8, 12), finish);
-			if (!wide && situation.pass) {
-				offset.multiplyScalar(
-					1 + Math.sin(Math.PI * smooth((progress - 0.27) / 0.5)) * 0.42,
+			const aerial = replaying && !reduced.matches;
+			const motion = reduced.matches ? 0 : smooth((progress - 0.06) / 0.92);
+			const follow = smooth((progress - 0.1) / 0.24);
+			const arc =
+				situation.pass || situation.kick
+					? Math.sin(Math.PI * smooth((progress - 0.23) / 0.58))
+					: 0;
+			const focus = new THREE.Vector3(situation.start - 1, 1, 0);
+			if (!situation.event) {
+				focus.lerp(
+					new THREE.Vector3(
+						ball.position.x,
+						1 + Math.max(0, ball.position.y - 1.5) * 0.42,
+						ball.position.z,
+					),
+					follow,
 				);
+				focus.addScaledVector(velocity, follow * (aerial ? 0.11 : 0.23));
 			}
-			if (!wide && situation.kick) {
-				// Leave room for the kick's arc, then close in on the return.
-				offset.lerpVectors(
-					new THREE.Vector3(-10, 17, 24),
-					new THREE.Vector3(-6, 9, 14),
-					finish,
-				);
+			// Stay on the same side of the field. Fly from behind the line to a
+			// sideline angle, then cut to a reverse tracking arc for the replay.
+			const azimuth = aerial
+				? 0.78 - 1.2 * smooth(replayProgress ?? 0)
+				: -0.62 + 0.82 * motion;
+			const finish = reduced.matches ? 0 : smooth((progress - 0.58) / 0.39);
+			const radius = (aerial ? 13 : 19) - 5 * finish + arc * (situation.kick ? 12 : 6);
+			const height =
+				(aerial ? 11 - 2 * smooth(replayProgress ?? 0) : 13) - 5 * finish + arc * 7;
+			const offset = new THREE.Vector3(
+				Math.sin(azimuth) * radius,
+				height,
+				Math.cos(azimuth) * radius,
+			);
+			if (wide) {
+				focus.set(50, 0.5, 0);
+				offset.set(-5, 86, 66);
+			} else if (situation.event) {
+				offset.set(-12, 28, 36);
 			}
-			if (!wide) {
-				offset.multiplyScalar(Math.max(1, Math.sqrt(1.1 / camera.aspect)));
-			}
-			const amount = cameraReady ? 1 - Math.exp(-cameraDelta / 0.2) : 1;
-			controls.target.lerp(target, amount);
-			camera.position.lerp(target.clone().add(offset), amount);
+			offset.multiplyScalar(Math.max(1, Math.sqrt(1.1 / camera.aspect)));
+			const ease = transition ? 0.68 : aerial ? 0.15 : 0.24;
+			const amount =
+				cameraReady && !(cut && replaying) ? 1 - Math.exp(-cameraDelta / ease) : 1;
+			controls.target.lerp(focus, amount);
+			camera.position.lerp(focus.add(offset), amount);
 			cameraReady = true;
 		}
 		sun.position.set(controls.target.x - 28, 44, -30);

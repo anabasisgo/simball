@@ -1,7 +1,7 @@
 import type { createStadiumAudio } from "./audio";
 import type { createField } from "./field";
 import { clamp } from "./math";
-import { playDuration } from "./simulation";
+import { playDuration, playSituation } from "./simulation";
 import type { Play } from "./types";
 import type { ReplayUI } from "./ui";
 
@@ -14,6 +14,13 @@ export function startReplay(
 	let index = 0;
 	let playing = false;
 	let elapsed = 0;
+	const replaySeconds = 2.6;
+	let slowEnabled = false;
+	let replaying = false;
+	function setReplay(active: boolean) {
+		replaying = active;
+		ui.showReplay(active);
+	}
 	let lastTime = performance.now();
 
 	function showPlay(requestedIndex: number, scroll = true) {
@@ -21,6 +28,7 @@ export function startReplay(
 		if (nextIndex !== index) {
 			field.beginTransition();
 		}
+		setReplay(false);
 		index = nextIndex;
 		elapsed = 0;
 		ui.showPlay(plays[index], index, plays.length, scroll);
@@ -37,19 +45,29 @@ export function startReplay(
 		const deltaSeconds = Math.min((now - lastTime) / 1000, 0.1);
 		lastTime = now;
 		if (playing && !field.isTransitioning()) {
-			elapsed += deltaSeconds;
+			elapsed += deltaSeconds * (replaying ? 0.5 : 1);
 			if (elapsed >= playDuration(plays[index])) {
-				if (index < plays.length - 1) {
+				const play = plays[index];
+				if (slowEnabled && !replaying && !playSituation(play).event) {
+					setReplay(true);
+					elapsed = playDuration(play) - replaySeconds;
+				} else if (index < plays.length - 1) {
 					showPlay(index + 1);
 				} else {
+					setReplay(false);
 					elapsed = playDuration(plays[index]);
 					setPlaying(false);
 				}
 			}
 		}
 		const progress = clamp(elapsed / playDuration(plays[index]), 0, 1);
-		field.update(plays[index], progress);
-		audio.update(plays[index], progress, playing, field.isTransitioning());
+		const remaining = playDuration(plays[index]) - elapsed;
+		field.update(
+			plays[index],
+			progress,
+			replaying ? clamp(1 - remaining / replaySeconds, 0, 1) : null,
+		);
+		audio.update(plays[index], progress, playing, field.isTransitioning() || replaying);
 		requestAnimationFrame(frame);
 	}
 
@@ -64,6 +82,16 @@ export function startReplay(
 			setPlaying(!playing);
 		},
 		select: showPlay,
+		slow: (enabled) => {
+			slowEnabled = enabled;
+			if (!enabled && replaying) {
+				setReplay(false);
+				elapsed = playDuration(plays[index]);
+				if (playing && index < plays.length - 1) {
+					showPlay(index + 1);
+				}
+			}
+		},
 		reset: field.reset,
 		wide: field.setWide,
 	});

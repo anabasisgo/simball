@@ -49,44 +49,17 @@ const production = process.env.NODE_ENV === "production";
 const vite = production
 	? null
 	: await createViteServer({ server: { middlewareMode: true }, appType: "custom" });
-const manifest = production
-	? (JSON.parse(await readFile("dist/.vite/manifest.json", "utf8")) as Record<
-			string,
-			{ file: string }
-		>)
-	: null;
-const gamesScript = manifest ? `/${manifest["src/games.ts"].file}` : "/src/games.ts";
+async function page(file: string, path: string) {
+	const html = await readFile(production ? "dist/" + file : file, "utf8");
+	return vite ? vite.transformIndexHtml(path, html) : html;
+}
 
-app.get("/", (c) =>
-	c.html(
-		`<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<title>Simball games</title>
-	</head>
-	<body>
-		<main>
-			<h1>Simball</h1>
-			<h2>NFL games</h2>
-			<div id="games">Loading games…</div>
-		</main>
-		<script type="module" src="${gamesScript}"></script>
-	</body>
-</html>`,
-	),
-);
-
+app.get("/", async (c) => c.html(await page("games.html", "/")));
 app.get("/game/:id", async (c) => {
 	if (!/^\d+$/.test(c.req.param("id"))) {
 		return c.notFound();
 	}
-	let html = await readFile(production ? "dist/index.html" : "index.html", "utf8");
-	if (vite) {
-		html = await vite.transformIndexHtml(c.req.path, html);
-	}
-	return c.html(html);
+	return c.html(await page("index.html", c.req.path));
 });
 
 if (production) {

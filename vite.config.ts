@@ -2,9 +2,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
 	build: {
-		manifest: true,
 		rollupOptions: {
-			input: { game: "index.html", games: "src/games.ts" },
+			input: { game: "index.html", games: "games.html" },
 		},
 	},
 	devtools: { apply: "serve" },

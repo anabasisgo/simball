@@ -76,10 +76,31 @@ function curve(a: Point, b: Point, c: Point, u: number): Point {
 		z: (1 - u) ** 2 * a.z + 2 * (1 - u) * u * b.z + u * u * c.z,
 	};
 }
+export function playTiming(p: Play) {
+	const s = playSituation(p);
+	const contact = !(
+		s.event ||
+		s.scoring ||
+		s.incomplete ||
+		s.kick ||
+		/out of bounds|ran ob|kneel|spike/i.test(p.text ?? "")
+	);
+	const duration = durationFor(s);
+	return {
+		snap: 0.15,
+		release: 0.37,
+		arrival: 0.67,
+		contact: contact ? 1 - 0.92 / duration : null,
+		ground: 1 - 0.34 / duration,
+	};
+}
 export function simulatePlay(p: Play, t: number, models: SimulationModels, away: Team) {
 	const { playerGroups, lineOfScrimmage, gainLine, ball, marker } = models;
 	const s = playSituation(p);
 	const { start, end } = s;
+	const timing = playTiming(p);
+	const hit = timing.contact ?? 1;
+	const fall = timing.contact === null ? 0 : smooth((t - hit) / (timing.ground - hit));
 	const duration = durationFor(s);
 	const awayOffense = (teamKey(p.start?.team) || teamKey(p.team)) === String(away.id);
 	const seed = Number(p.sequenceNumber) || 0;
@@ -87,7 +108,15 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 	const carrierIndex = s.sack ? 5 : s.pass ? (side < 0 ? 7 : 8) : 6;
 	const tackler = s.pass ? (side < 0 ? 8 : 9) : 7;
 	const carrierZ = s.sack ? 0 : s.pass ? side * (13 + (seed % 5)) : side * (3 + (seed % 4));
-	const travel = (time: number) => smooth((time - 0.15) / 0.72);
+	const travel = (time: number) => {
+		const u = clamp(
+			(time - timing.snap) / ((timing.contact === null ? 0.92 : hit) - timing.snap),
+			0,
+			1,
+		);
+		// Short acceleration and braking ramps leave room for a full-speed stride.
+		return (u < 0.15 ? (u * u) / 0.3 : u > 0.85 ? 0.85 - (1 - u) ** 2 / 0.3 : u - 0.075) / 0.85;
+	};
 	const kickYards = Number(p.text?.match(/(?:kicks|punts) (\d+) yards/i)?.[1]) || 45;
 	const landing = s.fieldGoal ? 110 : clamp(start + kickYards, 0, 102);
 	const carrier = (time: number): Point => {
@@ -149,10 +178,21 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 					z: z + Math.sin(u * 5 + i) * 0.22 * u,
 				};
 			}
+			if (i === tackler && timing.contact !== null) {
+				const target = carrier(Math.min(hit, time + 0.09));
+				const close = smooth((time - 0.22) / (hit - 0.22));
+				const wrap = smooth((time - hit) / (timing.ground - hit));
+				return curve(
+					from,
+					{ x: mix(from.x, end, 0.42), z: mix(z, carrierZ, 0.34) },
+					{ x: target.x + 0.63 - wrap * 0.48, z: target.z + side * (0.18 + wrap * 0.47) },
+					close,
+				);
+			}
 			const target = carrier(Math.min(1, time + 0.13));
 			const pursuit = smooth((time - 0.25 - (i === 7 ? 0 : 0.035)) / 0.62);
 
-			const gap = i === tackler ? 0.25 : 1.4 + (i % 3) * 1.2;
+			const gap = 1.4 + (i % 3) * 1.2;
 			return curve(
 				from,
 				{ x: mix(from.x, target.x, 0.65), z: z * 0.7 + carrierZ * 0.3 },
@@ -191,7 +231,7 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 	lineOfScrimmage.visible = !s.event;
 	gainLine.position.x = clamp(start + (Number(p.start?.distance) || 10), 0, 100);
 	gainLine.visible = !s.event && !!p.start?.down;
-	const headingTime = clamp(t, 0.16, 0.84);
+	const headingTime = clamp(t, 0.16, Math.min(hit - 0.015, 0.88));
 	const stance = 1 - smooth((t - 0.12) / 0.07);
 	for (let i = 0; i < 11; i++) {
 		for (const defending of [false, true]) {
@@ -234,7 +274,13 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 			if (!defending && i === carrierIndex && t > 0.58 && s.pass && t < 0.7) {
 				pose = "catch";
 			}
-			if (!defending && !s.kick && i === carrierIndex && (!s.pass || t > 0.7)) {
+			if (
+				!defending &&
+				!s.kick &&
+				!s.incomplete &&
+				i === carrierIndex &&
+				t > (s.pass ? timing.arrival : 0.28)
+			) {
 				pose = "carry";
 			}
 			if (s.kick && defending && i === 7) {
@@ -242,14 +288,17 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 			}
 
 			if (
-				!s.kick &&
-				!s.scoring &&
-				!s.incomplete &&
+				timing.contact !== null &&
 				((!defending && i === carrierIndex) || (defending && i === tackler)) &&
-				t > 0.83
+				t >= hit
 			) {
-				pose = "tackle";
-				amount = smooth((t - 0.83) / 0.1);
+				pose = defending ? "wrap" : "tackle";
+				amount = fall;
+				const aim = defending ? -Math.PI / 2 : Math.PI / 2;
+				const turn = aim - player.rotation.y;
+				player.rotation.y +=
+					Math.atan2(Math.sin(turn), Math.cos(turn)) *
+					smooth(((t - hit) * duration) / 0.24);
 			}
 			player.pose(t, distance, speed, pose, pose === "stance" ? amount * stance : amount);
 		}
@@ -259,12 +308,17 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 	let bx = runner.x,
 		bz = runner.z,
 		by = 1.25;
-	if (t < 0.15) {
+	if (t < timing.snap) {
 		bx = start - 0.5;
 		bz = 0;
 		by = 0.3;
+	} else if (!s.kickoff && t < 0.21) {
+		const snap = smooth((t - timing.snap) / 0.06);
+		bx = mix(start - 0.5, qb.x, snap);
+		bz = qb.z * snap;
+		by = mix(0.3, s.pass || s.kick ? 1.5 : 1.25, snap);
 	} else if (s.pass || s.kick) {
-		const flight = clamp((t - 0.37) / 0.3, 0, 1);
+		const flight = clamp((t - timing.release) / (timing.arrival - timing.release), 0, 1);
 		const destination = s.fieldGoal ? { x: 110, z: 0 } : carrier(0.67);
 		bx = mix(s.kickoff ? start : qb.x, destination.x, flight);
 		bz = mix(qb.z, destination.z, flight);
@@ -272,22 +326,35 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 			1.5 +
 			Math.sin(Math.PI * flight) *
 				(s.kick ? 12 : Math.min(7, Math.abs(end - start) * 0.14 + 2));
-		if (t > 0.67) {
+		if (t > timing.arrival && s.incomplete) {
+			const drop = clamp((t - timing.arrival) * duration, 0, 1);
+			bx += drop * 2;
+			by =
+				drop < 0.52
+					? 1.5 - 1.31 * (drop / 0.52) ** 2
+					: 0.19 + 0.32 * Math.sin((Math.PI * (drop - 0.52)) / 0.48);
+		} else if (t > timing.arrival) {
 			bx = s.fieldGoal ? 110 : runner.x;
 			bz = s.fieldGoal ? 0 : runner.z;
 			by = s.fieldGoal ? 5 : s.incomplete ? 0.2 : 1.25;
 		}
 	} else if (t < 0.28) {
-		const handoff = smooth((t - 0.15) / 0.13);
+		const handoff = smooth((t - 0.21) / 0.07);
 		bx = mix(qb.x, runner.x, handoff);
 		bz = mix(qb.z, runner.z, handoff);
 	}
-	if (!s.incomplete && !s.kick && !s.scoring && t > 0.83) {
-		by = mix(by, 0.45, smooth((t - 0.83) / 0.1));
+	if (fall > 0) {
+		by = mix(by, 0.44, fall);
+		bx += fall * 0.32;
 	}
 	ball.visible = !s.event;
-	marker.visible = !s.event && !s.fieldGoal;
+	marker.visible = !s.event && !s.fieldGoal && !(s.incomplete && t > timing.arrival);
 	ball.position.set(bx, by, bz + 0.24);
-	ball.rotation.set(0, 0, t > 0.37 && t < 0.67 ? t * 85 : 0.3);
+	const flying = t > timing.release && t < timing.arrival;
+	ball.rotation.set(
+		flying && s.pass ? t * duration * 36 : 0,
+		0,
+		flying && s.kick ? t * duration * 15 : 0.3,
+	);
 	marker.position.set(runner.x, 0.08, runner.z);
 }

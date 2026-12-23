@@ -18,6 +18,7 @@ type Transition = {
 export async function createField(canvas: HTMLCanvasElement, away: Team, home: Team) {
 	let transition: Transition | null = null;
 	const asset = await loadPlayers();
+	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 	let manualCamera = false;
 	let cameraReady = false;
 	let wide = false;
@@ -184,7 +185,7 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		if (!manualCamera) {
 			// Establish the formation, then move in with the ball as the play develops.
 			const follow = smooth((progress - 0.14) / 0.3);
-			const finish = smooth((progress - 0.64) / 0.22);
+			const finish = reduced.matches ? 0 : smooth((progress - 0.64) / 0.22);
 			const focusX = THREE.MathUtils.lerp(situation.start - 1, ball.position.x + 1.5, follow);
 			const target = wide
 				? new THREE.Vector3(50, 0.5, 0)
@@ -196,6 +197,11 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 			const offset = wide
 				? new THREE.Vector3(-5, 86, 66)
 				: new THREE.Vector3(-8, 11, 16).lerp(new THREE.Vector3(-6, 8, 12), finish);
+			if (!wide && situation.pass) {
+				offset.multiplyScalar(
+					1 + Math.sin(Math.PI * smooth((progress - 0.27) / 0.5)) * 0.42,
+				);
+			}
 			if (!wide && situation.kick) {
 				// Leave room for the kick's arc, then close in on the return.
 				offset.lerpVectors(
@@ -217,6 +223,8 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		playerGroups.forEach((player, i) => {
 			contacts[i].position.set(player.position.x, 0.06, player.position.z);
 			contacts[i].visible = player.visible;
+			contacts[i].scale.x = 1 + player.fallAmount * 1.2;
+			contacts[i].rotation.z = player.rotation.y - Math.PI / 2;
 		});
 		controls.update();
 		renderer.render(scene, camera);

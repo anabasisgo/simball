@@ -10,6 +10,7 @@ export type PlayerPose =
 	| "throw"
 	| "catch"
 	| "carry"
+	| "wrap"
 	| "tackle"
 	| "recover";
 export type Player = THREE.Group & {
@@ -67,7 +68,7 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 		roughness: 0.9,
 	});
 	const shell = new THREE.MeshStandardMaterial({
-		color: home ? "#b8c5cf" : color,
+		color: color,
 		roughness: 0.35,
 		metalness: 0.16,
 	});
@@ -87,7 +88,7 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 		return mesh;
 	}
 	// Equipment is built in the source model's units, then attached to the rig.
-	const helmet = equipment(new THREE.SphereGeometry(0.59, 12, 8), shell, [0, 4.5, 0.04], "Head");
+	const helmet = equipment(new THREE.SphereGeometry(0.59, 24, 16), shell, [0, 4.5, 0.04], "Head");
 	helmet.scale.multiply(new THREE.Vector3(0.9, 1, 1.08));
 	equipment(new THREE.BoxGeometry(0.76, 0.31, 0.12), dark, [0, 4.36, 0.59], "Head");
 	for (const y of [4.12, 4.27]) {
@@ -97,15 +98,10 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 		equipment(new THREE.BoxGeometry(0.05, 0.42, 0.22), dark, [x, 4.25, 0.65], "Head");
 		equipment(new THREE.SphereGeometry(0.13, 8, 6), white, [x * 1.35, 4.25, 0.23], "Head");
 	}
-	equipment(
-		new THREE.BoxGeometry(0.12, 0.09, 0.98),
-		home ? dark : white,
-		[0, 5.04, 0.02],
-		"Head",
-	);
+	equipment(new THREE.BoxGeometry(0.12, 0.09, 0.98), white, [0, 5.04, 0.02], "Head");
 	for (const x of [-0.53, 0.53]) {
 		const pad = equipment(
-			new THREE.SphereGeometry(0.45, 8, 6),
+			new THREE.SphereGeometry(0.45, 16, 10),
 			jersey,
 			[x, 3.78, 0.08],
 			"Torso",
@@ -164,7 +160,17 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 	const idle = mixer.clipAction(asset.animations.find((a) => a.name.endsWith("_Idle"))!).play();
 	const walk = mixer.clipAction(asset.animations.find((a) => a.name.endsWith("_Walk"))!).play();
 	const run = mixer.clipAction(asset.animations.find((a) => a.name.endsWith("_Run"))!).play();
-	model.scale.set(0.49, 0.43, 0.47);
+	const lineman = index < 5;
+	model.scale.set(lineman ? 0.58 : 0.48, index === 6 ? 0.405 : 0.435, lineman ? 0.54 : 0.46);
+	for (const x of [-0.54, 0.54]) {
+		const band = equipment(
+			new THREE.CylinderGeometry(0.395, 0.39, 0.09, 16),
+			home ? white : shell,
+			[x, 3.68, 0.08],
+			"Torso",
+		);
+		band.scale.z *= 1.18;
+	}
 	player.add(model);
 	player.fallAmount = 0;
 	player.stanceAmount = 0;
@@ -175,7 +181,9 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 			bone.position.copy(p);
 		}
 		const fallen =
-			pose === "tackle" || pose === "recover" ? THREE.MathUtils.clamp(amount, 0, 1) : 0;
+			pose === "wrap" || pose === "tackle" || pose === "recover"
+				? THREE.MathUtils.clamp(amount, 0, 1)
+				: 0;
 		const moving = THREE.MathUtils.clamp(speed / 1.5, 0, 1) * (1 - fallen);
 		const running = THREE.MathUtils.clamp((speed - 2) / 2, 0, 1);
 		idle.setEffectiveWeight(1 - moving);
@@ -185,19 +193,43 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 			((distance / 1.1) * walk.getClip().duration + index * 0.09) % walk.getClip().duration;
 		idle.time = (time * 5.5 + index * 0.3) % idle.getClip().duration;
 		run.time =
-			((distance / 1.7) * run.getClip().duration + index * 0.09) % run.getClip().duration;
+			((distance / 3.4) * run.getClip().duration + index * 0.09) % run.getClip().duration;
 		mixer.update(0);
 		player.stanceAmount = pose === "stance" ? amount : 0;
 		const crouch = pose === "stance" ? amount : pose === "block" ? 0.55 : 0;
-		bones.Torso.rotateX(crouch * 0.58);
+		const lean = running * moving * 0.22;
+		bones.Torso.rotateX(crouch * 0.58 + lean);
+		bones.Head.rotateX(-lean * 0.65 - crouch * 0.28);
+		if (pose === "block") {
+			bones.Torso.rotateY(Math.sin(time * 29 + index) * 0.12);
+		}
+		if (pose === "wrap") {
+			bones.Torso.rotateX(0.42 * (1 - fallen));
+			bones.UpperLegR.rotateX(-0.55 * fallen);
+			bones.LowerLegL.rotateX(0.85 * fallen);
+		}
+		if (pose === "tackle") {
+			bones.Torso.rotateZ(0.36 * fallen);
+		}
 		bones.Body.position.y -= crouch * 0.003;
 		for (const side of ["L", "R"]) {
 			bones[`UpperLeg${side}`].rotateX(-crouch * 0.32);
 			bones[`LowerLeg${side}`].rotateX(crouch * 0.55);
 		}
-		if (pose === "block" || pose === "catch" || pose === "carry") {
+		if (
+			pose === "wrap" ||
+			pose === "tackle" ||
+			pose === "block" ||
+			pose === "catch" ||
+			pose === "carry"
+		) {
 			for (const side of ["L", "R"]) {
-				bones[`UpperArm${side}`].rotateX(pose === "carry" ? -0.45 : -0.95);
+				if (pose === "carry" && side === "L") {
+					continue;
+				}
+				bones[`UpperArm${side}`].rotateX(
+					pose === "wrap" ? -1.32 : pose === "carry" || pose === "tackle" ? -0.48 : -0.95,
+				);
 				bones[`LowerArm${side}`].rotateZ((side === "L" ? -1 : 1) * 0.6);
 			}
 		}
@@ -210,7 +242,7 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 		model.rotation.x = angle;
 		// Rotate around the hips, then place the actual skinned body on the turf.
 		model.position.set(0, 1.05 * (1 - Math.cos(angle)) - fallen * 0.7, -1.05 * Math.sin(angle));
-		if (pose === "tackle" || pose === "recover") {
+		if (pose === "wrap" || pose === "tackle" || pose === "recover") {
 			// Refresh the skinned mesh bind inverse before measuring. updateWorldMatrix
 			// skips SkinnedMesh.updateMatrixWorld and would measure the previous pose's transform.
 			player.updateWorldMatrix(true, false);

@@ -1,5 +1,5 @@
 import { createIcon } from "./icons";
-import { playSituation, playTiming, playDuration } from "./simulation";
+import { playKind, playSituation, playTiming, playDuration } from "./simulation";
 import type { Play, Team } from "./types";
 
 const sounds = [
@@ -249,11 +249,11 @@ export function createStadiumAudio(home: Team) {
 					const homePossession = String(ref?.$key ?? ref?.id) === String(home.id);
 					const bad =
 						s.incomplete ||
-						/interception|fumble|sack|missed/.test(play.type?.slug || "") ||
+						/interception|fumble|sack|missed/.test(playKind(play)) ||
 						s.end < s.start;
 					const cheer = homePossession ? !bad : bad;
 					const big =
-						/touchdown|interception|fumble/.test(play.type?.slug || "") ||
+						/touchdown|interception|fumble/.test(playKind(play)) ||
 						Math.abs(s.end - s.start) > 18;
 					sound(cheer ? "cheer" : "boo", big ? 0.9 : 0.5, 1, big ? 6 : 3);
 				});

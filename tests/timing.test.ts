@@ -17,3 +17,15 @@ test("no tackle cue for breaks, incompletions, kicks or scores", () => {
 		assert.equal(playTiming({ sequenceNumber: 1, type: { slug } }).contact, null);
 	}
 });
+
+test("ESPN drive summaries can omit the play slug", () => {
+	for (const text of [
+		"Pass Incompletion",
+		"Kickoff",
+		"End of Game",
+		"Field Goal Good",
+		"Rushing Touchdown",
+	]) {
+		assert.equal(playTiming({ sequenceNumber: 1, type: { text } }).contact, null);
+	}
+});

@@ -1,5 +1,5 @@
 import { createIcon } from "./icons";
-import { playDuration } from "./simulation";
+import { playDuration, playKind } from "./simulation";
 import type { Play, Team } from "./types";
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -72,7 +72,7 @@ export function createReplayUI() {
 			if (team) {
 				button.style.setProperty("--team", "#" + team.color);
 			}
-			if (/touchdown|field-goal-good/.test(play.type?.slug ?? "")) {
+			if (/touchdown|field-goal-good/.test(playKind(play))) {
 				button.classList.add("scoring");
 			}
 

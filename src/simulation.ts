@@ -38,8 +38,11 @@ const DEFENSE = [
 	[13, 1],
 ];
 const teamKey = (ref: TeamRef | undefined) => String(ref?.$key ?? ref?.id ?? "");
+export function playKind(play: Play) {
+	return (play.type?.slug || play.type?.text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
 export function playSituation(p: Play) {
-	const slug = p.type?.slug || "";
+	const slug = playKind(p);
 	const start = clamp(100 - Number(p.start?.yardsToEndzone ?? 50), 0, 100);
 	const yards = p.end?.yardsToEndzone;
 	const end =
@@ -161,6 +164,9 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 					x: mix(start - (s.kickoff ? 6 : 12), start, smooth((time - 0.15) / 0.22)),
 					z: 0,
 				};
+			}
+			if (i === 5) {
+				return { x: mix(start, start + 6, smooth((time - 0.37) / 0.36)), z: 0 };
 			}
 			const origin = s.kickoff ? start - 0.5 : from.x;
 			return {
@@ -308,7 +314,11 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 	let bx = runner.x,
 		bz = runner.z,
 		by = 1.25;
-	if (t < timing.snap) {
+	if (s.kickoff && t < timing.release) {
+		bx = start;
+		bz = 0;
+		by = 0.23;
+	} else if (t < timing.snap) {
 		bx = start - 0.5;
 		bz = 0;
 		by = 0.3;
@@ -323,7 +333,7 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 		bx = mix(s.kickoff ? start : qb.x, destination.x, flight);
 		bz = mix(qb.z, destination.z, flight);
 		by =
-			1.5 +
+			(s.kickoff ? mix(0.23, 1.5, flight) : 1.5) +
 			Math.sin(Math.PI * flight) *
 				(s.kick ? 12 : Math.min(7, Math.abs(end - start) * 0.14 + 2));
 		if (t > timing.arrival && s.incomplete) {

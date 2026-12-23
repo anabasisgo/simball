@@ -30,6 +30,7 @@ export function createReplayUI() {
 	const previous = element("prev", "button");
 	const toggle = element("toggle", "button");
 	const next = element("next", "button");
+	skipWalk.prepend(createIcon("forward"));
 	previous.prepend(createIcon("previous"));
 	next.append(createIcon("next"));
 	reset.prepend(createIcon("reset"));

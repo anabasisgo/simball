@@ -1,27 +1,33 @@
 {
-  "name": "simball",
-  "private": true,
-  "version": "0.0.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview"
-  },
-  "devDependencies": {
-    "@types/three": "0.170.0",
-    "@vitejs/devtools": "^0.9.2",
-    "@vitejs/devtools-rolldown": "^0.9.2",
-    "@vitejs/devtools-vite": "^0.9.2",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
-    "typescript": "~7.0.2",
-    "vite": "^8.4.3"
-  },
-  "dependencies": {
-    "@fontsource-variable/akt": "^5.3.1",
-    "@tabler/icons": "^3.60.0",
-    "three": "0.170.0",
-    "ws": "^8.23.4"
-  }
+	"name": "simball",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "tsx server.ts",
+		"build": "tsc && vite build",
+		"preview": "vite preview",
+		"start": "NODE_ENV=production tsx server.ts"
+	},
+	"dependencies": {
+		"@fontsource-variable/akt": "^5.3.1",
+		"@hono/node-server": "^2.1.13",
+		"@tabler/icons": "^3.60.0",
+		"hono": "^5.0.5",
+		"three": "0.170.0",
+		"ws": "^8.23.4"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.12",
+		"@types/three": "0.170.0",
+		"@types/ws": "^8.18.2",
+		"@vitejs/devtools": "^0.9.2",
+		"@vitejs/devtools-rolldown": "^0.9.2",
+		"@vitejs/devtools-vite": "^0.9.2",
+		"oxfmt": "^0.83.0",
+		"oxlint": "^1.98.0",
+		"tsx": "^4.23.16",
+		"typescript": "~7.0.2",
+		"vite": "^8.4.3"
+	}
 }

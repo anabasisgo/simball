@@ -67,4 +67,10 @@ export function startReplay(
 	showPlay(0, false);
 	ui.ready();
 	requestAnimationFrame(frame);
+
+	return (nextPlays: Play[]) => {
+		plays.splice(0, plays.length, ...nextPlays);
+		ui.setPlays(plays, showPlay);
+		if (index >= plays.length) showPlay(plays.length - 1);
+	};
 }

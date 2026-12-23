@@ -4,6 +4,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
+		"format": "oxlint --fix src tests server.ts fastcast.ts && oxfmt src/*.ts tests server.ts fastcast.ts *.config.ts",
+		"check": "tsc && oxlint src tests server.ts fastcast.ts",
 		"test": "node --import tsx --test tests/*.test.ts",
 		"dev": "tsx server.ts",
 		"build": "tsc && vite build",

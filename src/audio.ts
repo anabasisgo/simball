@@ -1,5 +1,6 @@
+import { crowdResponse } from "./crowd";
 import { createIcon } from "./icons";
-import { playKind, playSituation, playTiming, playDuration } from "./simulation";
+import { playSituation, playTiming, playDuration } from "./simulation";
 import type { Play, Team } from "./types";
 
 const sounds = ["crowd", "cheer", "boo", "grunt", "step", "pad", "ground", "snap", "hit"] as const;
@@ -201,7 +202,13 @@ export function createStadiumAudio(home: Team) {
 		}
 	});
 	return {
-		update(play: Play, progress: number, running: boolean, transitioning = false) {
+		update(
+			play: Play,
+			progress: number,
+			running: boolean,
+			transitioning = false,
+			previous?: Play,
+		) {
 			if (selected !== play.sequenceNumber || progress < last) {
 				stop(0.18, true);
 				fired.clear();
@@ -231,6 +238,11 @@ export function createStadiumAudio(home: Team) {
 				}
 			};
 			if (!s.event && !s.kick) {
+				cue("defense", 0.012, () => {
+					if (crowdResponse(play, previous, home).defense) {
+						sound("cheer", 0.16, 0.93, 2.3);
+					}
+				});
 				cue("snap", timing.snap, () => sound("snap", 0.18));
 				cue("block", 0.29, () => sound("pad", 0.22));
 				if (s.pass && !s.incomplete) {
@@ -255,18 +267,15 @@ export function createStadiumAudio(home: Team) {
 			}
 			if (!s.event) {
 				cue("reaction", s.incomplete ? timing.arrival : (timing.contact ?? 0.8), () => {
-					const ref = play.start?.team ?? play.team;
-					const homePossession = String(ref?.$key ?? ref?.id) === String(home.id);
-					const bad =
-						s.incomplete ||
-						/interception|fumble|sack|missed/.test(playKind(play)) ||
-						s.end < s.start;
-					const cheer = homePossession ? !bad : bad;
-					const big =
-						/touchdown|interception|fumble/.test(playKind(play)) ||
-						Math.abs(s.end - s.start) > 18;
-					if (big || (cheer && Math.abs(s.end - s.start) >= 5)) {
-						sound(cheer ? "cheer" : "boo", big ? 0.46 : 0.21, 1, big ? 6 : 3);
+					const { reaction } = crowdResponse(play, previous, home);
+					if (reaction === "boo") {
+						sound("boo", 0.14, 1, 2.8);
+					} else if (reaction === "score") {
+						sound("cheer", 0.52, 1, 6);
+					} else if (reaction === "roar") {
+						sound("cheer", 0.38, 1, 4);
+					} else if (reaction === "cheer") {
+						sound("cheer", 0.23, 1.04, 3);
 					}
 				});
 			}

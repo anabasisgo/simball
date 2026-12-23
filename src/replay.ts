@@ -76,7 +76,13 @@ export function startReplay(
 			progress,
 			replaying ? clamp(1 - remaining / replaySeconds, 0, 1) : null,
 		);
-		audio.update(plays[index], progress, playing, field.isTransitioning() || replaying);
+		audio.update(
+			plays[index],
+			progress,
+			playing,
+			field.isTransitioning() || replaying,
+			plays[index - 1],
+		);
 		requestAnimationFrame(frame);
 	}
 

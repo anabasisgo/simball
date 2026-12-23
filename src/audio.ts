@@ -1,8 +1,20 @@
 import { createIcon } from "./icons";
-import { playSituation } from "./simulation";
+import { playSituation, playTiming, playDuration } from "./simulation";
 import type { Play, Team } from "./types";
 
-type Sound = "crowd" | "cheer" | "boo" | "grunt";
+const sounds = [
+	"crowd",
+	"cheer",
+	"boo",
+	"grunt",
+	"step",
+	"pad",
+	"ground",
+	"snap",
+	"hit",
+	"hut",
+] as const;
+type Sound = (typeof sounds)[number];
 
 export function createStadiumAudio(home: Team) {
 	const button = document.querySelector<HTMLButtonElement>("#sound-toggle")!;
@@ -13,11 +25,12 @@ export function createStadiumAudio(home: Team) {
 	let enabled = false;
 	let playing = false;
 	let bed: AudioBufferSourceNode | undefined;
-	let selected: Play | undefined;
+	let selected: Play["sequenceNumber"] | undefined;
 	let last = 0;
 	const fired = new Set<string>();
 	const buffers = new Map<Sound, AudioBuffer>();
-	const active = new Set<AudioBufferSourceNode>();
+	const reactions = new Set<AudioBufferSourceNode>();
+	const active = new Map<AudioBufferSourceNode, GainNode>();
 
 	function renderMuteButton() {
 		const label = enabled ? "Mute" : "Unmute";
@@ -28,12 +41,33 @@ export function createStadiumAudio(home: Team) {
 	}
 	renderMuteButton();
 
-	function stop() {
-		for (const source of active) {
-			source.stop();
+	function stop(seconds = 0.2, keepCrowd = false) {
+		if (!context) {
+			return;
 		}
-		active.clear();
-		bed = undefined;
+		const now = context.currentTime;
+		for (const [source, level] of active) {
+			if (keepCrowd && source === bed) {
+				continue;
+			}
+			const fade = keepCrowd && reactions.has(source) ? 1.25 : seconds;
+			const gain = level.gain;
+			if (gain.cancelAndHoldAtTime) {
+				gain.cancelAndHoldAtTime(now);
+			} else {
+				const current = gain.value;
+				gain.cancelScheduledValues(now);
+				gain.setValueAtTime(current, now);
+			}
+			gain.linearRampToValueAtTime(0, now + fade);
+			source.stop(now + fade);
+			if (!keepCrowd) {
+				active.delete(source);
+			}
+		}
+		if (!keepCrowd) {
+			bed = undefined;
+		}
 	}
 	function sound(name: Sound, gain: number, rate = 1, duration?: number) {
 		if (!enabled || !playing || document.hidden || !context || context.state !== "running") {
@@ -50,18 +84,27 @@ export function createStadiumAudio(home: Team) {
 		source.loop = name === "crowd";
 		const now = context.currentTime;
 		level.gain.setValueAtTime(0, now);
-		level.gain.linearRampToValueAtTime(gain, now + (source.loop ? 0.8 : 0.035));
-		if (duration) {
-			level.gain.setValueAtTime(gain, now + Math.max(0.04, duration - 0.5));
+		level.gain.linearRampToValueAtTime(
+			gain,
+			now + (source.loop ? 1.5 : name === "cheer" || name === "boo" ? 0.24 : 0.004),
+		);
+		if (!source.loop) {
+			duration = Math.min(duration ?? Infinity, buffer.duration / rate);
+			const tail = name === "cheer" || name === "boo" ? 1.5 : 0.085;
+			level.gain.setValueAtTime(gain, now + Math.max(duration * 0.5, duration - tail));
 			level.gain.linearRampToValueAtTime(0, now + duration);
 		}
 		source.connect(level).connect(master);
+		if (name === "cheer" || name === "boo") {
+			reactions.add(source);
+		}
 		source.onended = () => {
+			reactions.delete(source);
 			active.delete(source);
 			source.disconnect();
 			level.disconnect();
 		};
-		active.add(source);
+		active.set(source, level);
 		source.start();
 		if (duration) {
 			source.stop(now + duration);
@@ -73,7 +116,7 @@ export function createStadiumAudio(home: Team) {
 	button.addEventListener("click", async () => {
 		if (enabled) {
 			enabled = false;
-			stop();
+			stop(0.08);
 			renderMuteButton();
 			status.textContent = "";
 			return;
@@ -89,8 +132,8 @@ export function createStadiumAudio(home: Team) {
 				const compressor = context.createDynamicsCompressor();
 				master.connect(compressor).connect(context.destination);
 			}
-			await Promise.all(
-				(["crowd", "cheer", "boo", "grunt"] as Sound[]).map(async (name) => {
+			await Promise.allSettled(
+				sounds.map(async (name) => {
 					if (buffers.has(name)) {
 						return;
 					}
@@ -124,6 +167,9 @@ export function createStadiumAudio(home: Team) {
 					buffers.set(name, decoded);
 				}),
 			);
+			if (!buffers.size) {
+				throw new Error("No playable sounds");
+			}
 			enabled = true;
 			renderMuteButton();
 			status.textContent = playing ? "" : "Press Play to hear stadium audio.";
@@ -145,11 +191,11 @@ export function createStadiumAudio(home: Team) {
 		}
 	});
 	return {
-		update(play: Play, progress: number, running: boolean) {
-			if (selected !== play || progress < last) {
-				stop();
+		update(play: Play, progress: number, running: boolean, transitioning = false) {
+			if (selected !== play.sequenceNumber || progress < last) {
+				stop(0.18, true);
 				fired.clear();
-				selected = play;
+				selected = play.sequenceNumber;
 				last = 0;
 			}
 			playing = running;
@@ -162,6 +208,10 @@ export function createStadiumAudio(home: Team) {
 				sound("crowd", 0.27);
 				status.textContent = "";
 			}
+			if (transitioning) {
+				return;
+			}
+			const timing = playTiming(play);
 			const s = playSituation(play);
 			const cue = (id: string, at: number, action: () => void) => {
 				if (progress >= at && last < at && !fired.has(id)) {
@@ -170,15 +220,31 @@ export function createStadiumAudio(home: Team) {
 				}
 			};
 			if (!s.event && !s.kick) {
-				cue("set", 0.045, () => sound("grunt", 0.5, 0.85));
-				cue("snap", 0.125, () => sound("grunt", 0.65, 1.15));
-				cue("contact", 0.29, () => sound("grunt", 0.5, 0.95));
-				if (!s.incomplete) {
-					cue("tackle", 0.85, () => sound("grunt", 0.85, 0.8));
+				cue("hut", 0.15 - 0.35 / playDuration(play), () => sound("hut", 0.62));
+				cue("snap", timing.snap, () => sound("snap", 0.42));
+				cue("block", 0.29, () => sound("pad", 0.34));
+				if (s.pass && !s.incomplete) {
+					cue("catch", timing.arrival, () => sound("pad", 0.38, 1.16));
+				}
+				if (timing.contact !== null) {
+					cue("tackle", timing.contact, () => {
+						sound("hit", 0.72, 0.91);
+						sound("grunt", 0.38, 0.95);
+					});
+					cue("land", timing.ground, () => sound("ground", 0.81));
+				}
+				if (!s.incomplete && !s.sack) {
+					const stride = 0.25 / Math.max(3, Math.abs(s.end - s.start) + 4);
+					const step = Math.floor((progress - (s.pass ? timing.arrival : 0.28)) / stride);
+					if (step >= 0 && progress < (timing.contact ?? 0.91) && step % 5 === 0) {
+						cue("step" + step, (s.pass ? timing.arrival : 0.28) + step * stride, () =>
+							sound("step", 0.14, step % 2 ? 1.06 : 0.94),
+						);
+					}
 				}
 			}
 			if (!s.event) {
-				cue("reaction", 0.74, () => {
+				cue("reaction", s.incomplete ? timing.arrival : (timing.contact ?? 0.8), () => {
 					const ref = play.start?.team ?? play.team;
 					const homePossession = String(ref?.$key ?? ref?.id) === String(home.id);
 					const bad =

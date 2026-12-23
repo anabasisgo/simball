@@ -39,3 +39,11 @@ pnpm start
 Run the Node server in production. Hosting `dist/` alone leaves the app without its API and WebSocket routes. Keep the development dependencies installed because the server runs through `tsx` and imports Vite.
 
 See [third-party assets](THIRD_PARTY_ASSETS.md) for credits.
+
+## Watching a replay
+
+The gold underline marks starting possession. The play list uses team colors and abbreviations. Use Broadcast to follow the ball, Wide to watch the formation, or drag to move the camera. Reset view restores automatic framing.
+
+ESPN supplies play outcomes and field position. Simball estimates routes, pursuit, contact and ball flight from those events. Jersey numbers and player builds represent positions and may differ from the actual lineup.
+
+Choose Unmute to load local stadium audio. The crowd continues between plays while individual effects follow the simulated snap, contact and landing. Pausing or muting fades the mix. See [asset credits](THIRD_PARTY_ASSETS.md).

@@ -16,10 +16,12 @@ Downloaded December 20, 2026. The licenses above come from the source pages.
 
 Simball generates the field texture, stadium, football equipment and jersey graphics. Reference images guided the design. Simball uses no assets from Madden.
 
-Simball estimates player routes and contact from play-by-play data. The voice clip is a grunt, with no spoken quarterback calls.
+Simball estimates player routes and contact from play-by-play data. The grunt accompanies tackles. The short hut.mp3 call is original formant synthesis.
+
+[Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds) by Kenney, CC0 1.0, supplies step, snap, pad, hit and ground respectively from footstep_grass, impactGeneric_light, impactPunch_medium, impactPunch_heavy and impactSoft_heavy (variant 000). The [archive mirror](https://github.com/mge372585-png/kenney-audio-packs) includes Kenney’s license. These OGG clips were converted to 32 kHz MP3 at 80 kbps.
 
 ## Audio encoding
 
-All four recordings come from Freesound's high-quality MP3 previews. After downmixing to mono and resampling to 22,050 Hz, FFmpeg's two-pass `loudnorm` targeted −18 LUFS integrated loudness, −2 dBTP true peak and a 9 LU loudness range. The final 32 kbps MP3s measure between −18.50 and −18.27 LUFS, with true peaks below −2 dBTP.
+The four original crowd and grunt recordings come from Freesound's high-quality MP3 previews. After downmixing to mono and resampling to 22,050 Hz, FFmpeg's two-pass `loudnorm` targeted −18 LUFS integrated loudness, −2 dBTP true peak and a 9 LU loudness range. The final 32 kbps MP3s measure between −18.50 and −18.27 LUFS, with true peaks below −2 dBTP.
 
 Reencoding and stripping metadata reduced the total size from 2,910,134 to 522,208 bytes (82.1% smaller). The clips kept their original lengths, though MP3 encoder padding can affect the reported durations.

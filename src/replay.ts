@@ -49,7 +49,7 @@ export function startReplay(
 		}
 		const progress = clamp(elapsed / playDuration(plays[index]), 0, 1);
 		field.update(plays[index], progress);
-		audio.update(plays[index], progress, playing && !field.isTransitioning());
+		audio.update(plays[index], progress, playing, field.isTransitioning());
 		requestAnimationFrame(frame);
 	}
 

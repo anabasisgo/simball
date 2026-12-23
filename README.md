@@ -19,7 +19,7 @@ For completed games, the server fetches the ESPN game summary. The browser reads
 
 For live games, the browser connects to `/ws/game/<id>`. The server opens one ESPN Fastcast subscription per game, sends earlier messages to new viewers, and disconnects when the last viewer leaves. No separate reader or capture file is required.
 
-The browser combines a game snapshot with subsequent updates. It uses message IDs to order updates and skip duplicates. ESPN's Fastcast service is undocumented, so live replays depend on ESPN continuing to publish compatible data.
+The browser uses message IDs to apply updates in order and skip duplicates, even when updates arrive before the initial snapshot. ESPN doesn't document Fastcast, so changes to the feed could break live replays.
 
 ## Checks
 
@@ -36,6 +36,6 @@ pnpm build
 pnpm start
 ```
 
-The Node server serves the built frontend, API routes, and WebSocket connections. Keep the development dependencies installed because the server runs through `tsx` and imports Vite. The static files in `dist/` alone cannot serve game data.
+Run the Node server in production. Hosting `dist/` alone leaves the app without its API and WebSocket routes. Keep the development dependencies installed because the server runs through `tsx` and imports Vite.
 
 See [third-party assets](THIRD_PARTY_ASSETS.md) for credits.

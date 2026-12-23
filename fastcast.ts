@@ -76,7 +76,7 @@ export async function streamGame(
 				throw new Error("Unexpected checkpoint URL");
 			}
 
-			// Snapshots and socket messages arrive concurrently; retain IDs for ordering.
+			// Keep the ID so the client can order updates that arrive before the snapshot.
 			const data = await getJSON(url);
 			output({ type: "checkpoint", topic, messageId, data });
 		} catch (error) {

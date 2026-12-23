@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/** Seeded detail stays stable between plays and captures. */
+/** A fixed seed gives the grass the same texture in every replay. */
 export function grassTexture() {
 	const canvas = document.createElement("canvas");
 	canvas.width = canvas.height = 512;

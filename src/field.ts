@@ -149,7 +149,7 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 			playerGroups.forEach((player, i) => {
 				const { path, visible, stance } = previousFrame.paths![i];
 				const motion = sampleResetPath(path, elapsed);
-				// Non-playing events hide the team without relocating its last position.
+				// Keep hidden players in place during breaks in play.
 				if (!visible) {
 					player.position.copy(path.from);
 					player.visible = previousFrame.players[i].visible && elapsed < 0.4;

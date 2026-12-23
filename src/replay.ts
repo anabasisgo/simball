@@ -8,7 +8,7 @@ import type { ReplayUI } from "./ui";
 export function startReplay(
 	plays: Play[],
 	field: Awaited<ReturnType<typeof createField>>,
-	ui: ReplayUI,
+	ui: Omit<ReplayUI, "canvas" | "setTeam" | "fail">,
 	audio: ReturnType<typeof createStadiumAudio>,
 ) {
 	let index = 0;
@@ -17,8 +17,12 @@ export function startReplay(
 	const replaySeconds = 2.6;
 	let slowEnabled = false;
 	let replaying = false;
+	let resetSeconds = 0;
 	function setReplay(active: boolean) {
 		replaying = active;
+		if (active) {
+			resetSeconds = 0;
+		}
 		ui.showReplay(active);
 	}
 	let lastTime = performance.now();
@@ -26,7 +30,9 @@ export function startReplay(
 	function showPlay(requestedIndex: number, scroll = true) {
 		const nextIndex = clamp(requestedIndex, 0, plays.length - 1);
 		if (nextIndex !== index) {
-			field.beginTransition();
+			// Reset paths are sampled by elapsed time. Resume from the final pose
+			// of the original play, even if the viewer skips part of its replay.
+			field.beginTransition(replaying ? plays[index] : undefined, resetSeconds);
 		}
 		setReplay(false);
 		index = nextIndex;
@@ -45,6 +51,9 @@ export function startReplay(
 		const deltaSeconds = Math.min((now - lastTime) / 1000, 0.1);
 		lastTime = now;
 		if (playing && !field.isTransitioning()) {
+			if (replaying) {
+				resetSeconds += deltaSeconds;
+			}
 			elapsed += deltaSeconds * (replaying ? 0.5 : 1);
 			if (elapsed >= playDuration(plays[index])) {
 				const play = plays[index];
@@ -85,10 +94,12 @@ export function startReplay(
 		slow: (enabled) => {
 			slowEnabled = enabled;
 			if (!enabled && replaying) {
-				setReplay(false);
-				elapsed = playDuration(plays[index]);
-				if (playing && index < plays.length - 1) {
+				if (index < plays.length - 1) {
 					showPlay(index + 1);
+				} else {
+					setReplay(false);
+					elapsed = playDuration(plays[index]);
+					setPlaying(false);
 				}
 			}
 		},

@@ -177,9 +177,10 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 					finished = false;
 				}
 			});
-			ball.visible = marker.visible = false;
 			if (finished) {
 				transition = null;
+			} else {
+				ball.visible = marker.visible = false;
 			}
 		}
 		const situation = playSituation(play);
@@ -258,10 +259,13 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		controls.update();
 		renderer.render(scene, camera);
 	}
-	function beginTransition() {
+	function beginTransition(completedPlay?: Play, resetSeconds = 0) {
+		if (completedPlay) {
+			simulatePlay(completedPlay, 1, models, away);
+		}
 		if (playerGroups.length) {
 			transition = {
-				started: performance.now(),
+				started: performance.now() - (completedPlay ? resetSeconds * 1000 : 0),
 				players: playerGroups.map((player) => ({
 					position: player.position.clone(),
 					visible: player.visible,

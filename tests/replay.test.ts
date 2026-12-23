@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { startReplay } from "../src/replay";
+import type { Play } from "../src/types";
+import type { ReplayUI } from "../src/ui";
+
+test("walking back overlaps only active slow-motion time", (t) => {
+	let frame: FrameRequestCallback = () => {};
+	const original = globalThis.requestAnimationFrame;
+	globalThis.requestAnimationFrame = (callback) => {
+		frame = callback;
+		return 1;
+	};
+	t.after(() => {
+		globalThis.requestAnimationFrame = original;
+	});
+	let actions!: Parameters<ReplayUI["bindControls"]>[0];
+	let replay = false;
+	const plays = [1, 2].map((sequenceNumber) => ({ sequenceNumber, type: { text: "Rush" } }));
+	const resets: { play?: Play; seconds: number }[] = [];
+	startReplay(
+		plays,
+		{
+			update() {},
+			isTransitioning: () => false,
+			reset() {},
+			setWide() {},
+			beginTransition(play, seconds = 0) {
+				resets.push({ play, seconds });
+			},
+		},
+		{
+			setPlays() {},
+			setPlaying() {},
+			ready() {},
+			showPlay() {},
+			showReplay(active: boolean) {
+				replay = active;
+			},
+			bindControls(value: typeof actions) {
+				actions = value;
+			},
+		},
+		{ update() {} },
+	);
+	actions.slow(true);
+	actions.toggle();
+	let now = performance.now();
+	function tick(n: number) {
+		for (let i = 0; i < n; i++) {
+			frame((now += 100));
+		}
+	}
+	tick(60);
+	assert.ok(replay);
+	actions.toggle();
+	tick(30);
+	actions.toggle();
+	tick(49);
+	assert.equal(resets.length, 1);
+	assert.equal(resets[0].play, plays[0]);
+	assert.ok(Math.abs(resets[0].seconds - 5.2) < 0.11);
+});

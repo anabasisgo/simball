@@ -17,9 +17,9 @@ Open [localhost:3000](http://localhost:3000). To open a game directly, visit `/g
 
 For completed games, the server fetches the ESPN game summary. The browser reads the play list from the summary or collects plays from individual drives.
 
-For live games, the browser connects to `/ws/game/<id>`. The server opens one ESPN Fastcast subscription per game, sends earlier messages to new viewers, and disconnects when the last viewer leaves. No separate reader or capture file is required.
+For live games, the browser connects to `/ws/game/<id>`. The server opens one ESPN Fastcast subscription per game, sends new viewers a compact play list, and disconnects when the last viewer leaves. No separate reader or capture file is required.
 
-The browser uses message IDs to apply updates in order and skip duplicates, even when updates arrive before the initial snapshot. ESPN doesn't document Fastcast, so changes to the feed could break live replays.
+The server uses message IDs to apply updates in order and skip duplicates, even when updates arrive before the initial snapshot. Browsers receive only changed plays, removed sequence numbers and final status. Live playback starts with up to three recent plays and slow-motion replays enabled. At the end of the queue it waits for the next play unless paused. ESPN doesn't document Fastcast, so changes to the feed could break live replays.
 
 ## Checks
 

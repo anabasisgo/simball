@@ -87,3 +87,70 @@ test("walking back overlaps only active slow-motion time", (t) => {
 	assert.equal(resets[0].play, plays[0]);
 	assert.ok(Math.abs(resets[0].seconds - 5.2) < 0.11);
 });
+
+test("live playback waits, resumes, and respects pause across inserts", (t) => {
+	let frame!: FrameRequestCallback;
+	const original = globalThis.requestAnimationFrame;
+	globalThis.requestAnimationFrame = (cb) => {
+		frame = cb;
+		return 1;
+	};
+	t.after(() => {
+		globalThis.requestAnimationFrame = original;
+	});
+	let controls!: Parameters<ReplayUI["bindControls"]>[0];
+	let selected = 0;
+	let waiting = false;
+	let playing = false;
+	const plays = [1, 2, 3, 4, 5, 6].map((sequenceNumber) => ({ sequenceNumber }));
+	const update = startReplay(
+		plays.slice(0, 4),
+		{
+			update() {},
+			isTransitioning: () => false,
+			skipTransition() {},
+			reset() {},
+			setWide() {},
+			beginTransition() {},
+		},
+		{
+			showWalkSkip() {},
+			setPlays() {},
+			setPlaying(active, hold) {
+				playing = active;
+				waiting = !!hold;
+			},
+			ready() {},
+			showPlay(play) {
+				selected = Number(play.sequenceNumber);
+			},
+			showReplay() {},
+			bindControls(actions) {
+				controls = actions;
+			},
+		},
+		{ update() {} },
+		true,
+	);
+	let now = performance.now();
+	function run() {
+		for (let i = 0; i < 500; i++) {
+			frame((now += 100));
+		}
+	}
+	assert.equal(selected, 2);
+	run();
+	assert.ok(waiting && playing);
+	update(plays.slice(0, 5));
+	run();
+	assert.equal(selected, 5);
+	controls.toggle();
+	update([{ sequenceNumber: 0 }, ...plays]);
+	run();
+	assert.equal(selected, 5);
+	controls.toggle();
+	update(plays, false);
+	run();
+	assert.equal(selected, 6);
+	assert.equal(playing, false);
+});

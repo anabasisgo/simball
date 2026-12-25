@@ -1,10 +1,9 @@
 import "@fontsource-variable/akt";
 import "./style.css";
 import { createStadiumAudio } from "./audio";
-import { createCapture } from "./capture";
 import { createField } from "./field";
 import { startReplay } from "./replay";
-import type { GameState, Play } from "./types";
+import type { GameState, Play, LiveUpdate } from "./types";
 import { createReplayUI } from "./ui";
 
 async function init() {
@@ -18,8 +17,7 @@ async function init() {
 		}
 
 		const game = await response.json();
-		const competition = game.header?.competitions?.[0];
-		const status = competition?.status?.type?.state;
+		const status = game.status;
 		if (status === "pre") {
 			throw new Error("This game has not started yet.");
 		}
@@ -29,7 +27,7 @@ async function init() {
 
 		let replay: Promise<ReturnType<typeof startReplay>> | undefined;
 
-		async function display(game: Pick<GameState, "boxscore">, plays: Play[]) {
+		async function display(game: Pick<GameState, "boxscore">, plays: Play[], live = false) {
 			const teams = game.boxscore?.teams;
 			const away = teams?.find((x) => x.homeAway === "away")?.team;
 			const home = teams?.find((x) => x.homeAway === "home")?.team;
@@ -40,7 +38,7 @@ async function init() {
 				return;
 			}
 			if (replay) {
-				(await replay)(plays);
+				(await replay)(plays, live);
 				return;
 			}
 			for (const team of [away, home]) {
@@ -51,34 +49,50 @@ async function init() {
 			ui.setTeam("away", away);
 			ui.setTeam("home", home);
 			replay = createField(ui.canvas, away, home).then((field) =>
-				startReplay(plays, field, ui, createStadiumAudio(home)),
+				startReplay(plays, field, ui, createStadiumAudio(home), live),
 			);
 			await replay;
 		}
 
 		if (status === "post") {
-			const plays = (game.plays ??
-				game.drives?.previous?.flatMap((d: { plays?: Play[] }) => d.plays ?? []) ??
-				[]) as Play[];
-			await display(game, plays);
+			await display(game, game.plays ?? []);
 			return;
 		}
 		function connect() {
-			const capture = createCapture();
+			const plays = new Map<string, Play>();
+			let final = false;
 			const url = new URL(`/ws/game/${id}`, location.href);
 			url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
 			const socket = new WebSocket(url);
 			socket.onmessage = (event) => {
 				try {
-					const snapshot = capture(JSON.parse(event.data));
-					if (snapshot) {
-						void display(snapshot.state, snapshot.plays).catch(fail);
+					const update: LiveUpdate = JSON.parse(event.data);
+					for (const key of update.removed ?? []) {
+						plays.delete(key);
+					}
+					for (const play of update.plays) {
+						plays.set(String(play.sequenceNumber), play);
+					}
+					final = update.final;
+					void display(
+						game,
+						[...plays.values()].sort(
+							(a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber),
+						),
+						!final,
+					).catch(fail);
+					if (final) {
+						socket.close();
 					}
 				} catch (error) {
 					console.warn("Invalid game update", error);
 				}
 			};
-			socket.onclose = () => setTimeout(connect, 2000);
+			socket.onclose = () => {
+				if (!final) {
+					setTimeout(connect, 2000);
+				}
+			};
 		}
 		connect();
 	} catch (error) {

@@ -8,6 +8,9 @@ import { createServer as createViteServer } from "vite";
 import { WebSocket, WebSocketServer } from "ws";
 
 import { streamGame } from "./fastcast";
+import { createFeed, replayPlay } from "./src/feed";
+import type { Board } from "./src/games";
+import type { Play, Team } from "./src/types";
 
 const app = new Hono();
 const ESPN_API = "https://site.api.espn.com/apis/site/v2/sports/football/nfl";
@@ -28,7 +31,47 @@ app.get("/api/games", async (c) => {
 	const [year, type, number] = week?.split("-") ?? [];
 	const query = week ? `?dates=${year}&seasontype=${type}&week=${number}` : "";
 	try {
-		return c.json(await fetchEspn("/scoreboard" + query));
+		const board: Board = await fetchEspn("/scoreboard" + query);
+		const events = board.events.map(
+			({
+				id,
+				date,
+				status: {
+					type: { state, shortDetail },
+				},
+				competitions,
+			}) => ({
+				id,
+				date,
+				status: { type: { state, shortDetail } },
+				competitions: [
+					{
+						competitors: competitions[0].competitors.map(
+							({ homeAway, score, team: { displayName, color } }) => ({
+								homeAway,
+								score,
+								team: { displayName, color },
+							}),
+						),
+					},
+				],
+			}),
+		);
+		if (week) {
+			return c.json({ events });
+		}
+		const { year, type } = board.season;
+		const calendar = board.leagues[0].calendar.map(({ label, value, entries }) => ({
+			label,
+			value,
+			entries: entries?.map(({ label, value, startDate }) => ({ label, value, startDate })),
+		}));
+		return c.json({
+			events,
+			season: { year, type },
+			week: { number: board.week?.number },
+			leagues: [{ calendar }],
+		});
 	} catch {
 		return c.json({ error: "ESPN scoreboard unavailable" }, 502);
 	}
@@ -39,7 +82,25 @@ app.get("/api/game/:id", async (c) => {
 		return c.json({ error: "Invalid game ID" }, 400);
 	}
 	try {
-		return c.json(await fetchEspn(`/summary?event=${c.req.param("id")}`));
+		const game = await fetchEspn(`/summary?event=${c.req.param("id")}`);
+		const status = game.header?.competitions?.[0]?.status?.type?.state;
+		const teams = game.boxscore?.teams?.map(
+			({
+				homeAway,
+				team: { id, abbreviation, color, displayName, location },
+			}: {
+				homeAway: string;
+				team: Team;
+			}) => ({ homeAway, team: { id, abbreviation, color, displayName, location } }),
+		);
+		const plays =
+			status === "post"
+				? (
+						game.plays ??
+						game.drives?.previous?.flatMap((d: { plays?: Play[] }) => d.plays ?? [])
+					)?.map(replayPlay)
+				: undefined;
+		return c.json({ status, boxscore: { teams }, plays });
 	} catch {
 		return c.json({ error: "Game unavailable" }, 502);
 	}
@@ -83,12 +144,15 @@ const streams = new Map<string, ReturnType<typeof openStream>>();
 
 function openStream(id: string) {
 	const clients = new Set<WebSocket>();
-	const records: string[] = [];
+	const feed = createFeed();
 	const controller = new AbortController();
-	const stream = { controller, clients, records };
+	const stream = { controller, clients, feed };
 	void streamGame(id, controller.signal, (record) => {
-		const line = JSON.stringify(record);
-		records.push(line);
+		const update = feed.push(record);
+		if (!update) {
+			return;
+		}
+		const line = JSON.stringify(update);
 		for (const client of clients) {
 			if (client.readyState === WebSocket.OPEN) {
 				client.send(line);
@@ -115,8 +179,9 @@ server.on("upgrade", (request, socket, head) => {
 		const id = match[1];
 		const stream = streams.get(id) ?? openStream(id);
 		stream.clients.add(ws);
-		for (const record of stream.records) {
-			ws.send(record);
+		const snapshot = stream.feed.snapshot();
+		if (snapshot) {
+			ws.send(JSON.stringify(snapshot));
 		}
 		ws.on("close", () => {
 			stream.clients.delete(ws);

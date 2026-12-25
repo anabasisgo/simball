@@ -33,6 +33,7 @@ export interface Play {
 	statYardage?: number | string;
 }
 export interface GameState {
+	header?: { competitions?: { status?: { type?: { state?: string } } }[] };
 	entities: { plays: Record<string, Play> };
 	boxscore?: { teams?: { homeAway: string; team: Team }[] };
 }
@@ -47,4 +48,10 @@ export interface CaptureRecord {
 	topic: string;
 	messageId: string | number;
 	data: GameState | PatchOperation[];
+}
+
+export interface LiveUpdate {
+	plays: Play[];
+	removed?: string[];
+	final: boolean;
 }

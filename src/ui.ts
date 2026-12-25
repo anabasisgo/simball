@@ -157,24 +157,32 @@ export function createReplayUI() {
 		});
 	}
 
-	function setPlaying(playing: boolean) {
+	function setPlaying(playing: boolean, waiting = false) {
 		toggle.replaceChildren(createIcon(playing ? "pause" : "play"), playing ? "Pause" : "Play");
 		toggle.setAttribute("aria-pressed", String(playing));
-		playbackState.textContent = playing ? "Playing" : "Paused";
+		playbackState.textContent = playing
+			? waiting
+				? "Waiting for next play"
+				: "Playing"
+			: "Paused";
 		toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
 		toggle.title = playing ? "Pause" : "Play";
 	}
 
-	function bindControls(actions: {
-		previous: () => void;
-		next: () => void;
-		toggle: () => void;
-		select: (index: number) => void;
-		skipWalk: () => void;
-		reset: () => void;
-		slow: (enabled: boolean) => void;
-		wide: (value: boolean) => void;
-	}) {
+	function bindControls(
+		actions: {
+			previous: () => void;
+			next: () => void;
+			toggle: () => void;
+			select: (index: number) => void;
+			skipWalk: () => void;
+			reset: () => void;
+			slow: (enabled: boolean) => void;
+			wide: (value: boolean) => void;
+		},
+		live = false,
+	) {
+		slowReplay.checked = live;
 		slowReplay.addEventListener("change", () => actions.slow(slowReplay.checked));
 		actions.slow(slowReplay.checked);
 		previous.addEventListener("click", actions.previous);

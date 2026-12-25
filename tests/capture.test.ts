@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createCapture } from "../src/capture";
+import { createFeed } from "../src/feed";
 
 const checkpoint = {
 	type: "checkpoint",
@@ -48,4 +49,31 @@ test("sorts added plays by sequence", () => {
 		result?.plays.map((play) => play.sequenceNumber),
 		["1", 2],
 	);
+});
+
+test("live feed skips odds, sends corrections and keeps a clean snapshot", () => {
+	const feed = createFeed();
+	feed.push(checkpoint);
+	assert.equal(
+		feed.push({ ...update(2), data: [{ op: "add", path: "/pickcenter", value: [] }] }),
+		undefined,
+	);
+	const added = feed.push({
+		...update(3),
+		data: [
+			{
+				op: "add",
+				path: "/entities/plays/b",
+				value: { sequenceNumber: 3, participants: [1] },
+			},
+		],
+	});
+	assert.equal(JSON.stringify(added), '{"plays":[{"sequenceNumber":3}],"final":false}');
+	assert.equal(feed.push(update(4))?.plays.length, 1);
+	assert.equal(feed.snapshot()?.plays.length, 2);
+	assert.deepEqual(
+		feed.push({ ...update(5), data: [{ op: "remove", path: "/entities/plays/a" }] })?.removed,
+		["2"],
+	);
+	assert.equal(feed.snapshot()?.plays.length, 1);
 });

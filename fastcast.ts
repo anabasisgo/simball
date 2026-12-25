@@ -4,6 +4,8 @@ import { inflateSync } from "node:zlib";
 
 import WebSocket, { createWebSocketStream } from "ws";
 
+import type { CaptureRecord, GameState } from "./src/types";
+
 type MessageId = string | number;
 
 type DiscoveryHost = {
@@ -37,7 +39,7 @@ function errorMessage(error: unknown): string {
 export async function streamGame(
 	id: string,
 	signal: AbortSignal,
-	output: (record: unknown) => void,
+	output: (record: CaptureRecord) => void,
 ) {
 	const topic = `gp-football-nfl-${id}`;
 	async function getJSON<T = unknown>(url: string | URL): Promise<T> {
@@ -76,8 +78,11 @@ export async function streamGame(
 				throw new Error("Unexpected checkpoint URL");
 			}
 
-			// Keep the ID so the client can order updates that arrive before the snapshot.
-			const data = await getJSON(url);
+			// Keep the ID so the server can order updates that arrive before the snapshot.
+			if (messageId == null) {
+				return;
+			}
+			const data = await getJSON<GameState>(url);
 			output({ type: "checkpoint", topic, messageId, data });
 		} catch (error) {
 			log(`Checkpoint fetch failed: ${errorMessage(error)}`);

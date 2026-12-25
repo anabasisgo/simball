@@ -10,8 +10,10 @@ export function startReplay(
 	field: Awaited<ReturnType<typeof createField>>,
 	ui: Omit<ReplayUI, "canvas" | "setTeam" | "fail">,
 	audio: ReturnType<typeof createStadiumAudio>,
+	live = false,
 ) {
-	let index = 0;
+	let index = live ? Math.max(0, plays.length - 3) : 0;
+	let waiting = false;
 	let playing = false;
 	let elapsed = 0;
 	const replaySeconds = 2.6;
@@ -28,6 +30,10 @@ export function startReplay(
 	let lastTime = performance.now();
 
 	function showPlay(requestedIndex: number, scroll = true) {
+		if (waiting) {
+			waiting = false;
+			ui.setPlaying(playing);
+		}
 		const nextIndex = clamp(requestedIndex, 0, plays.length - 1);
 		if (nextIndex !== index) {
 			// Reset paths are sampled by elapsed time. Resume from the final pose
@@ -43,14 +49,33 @@ export function startReplay(
 
 	function setPlaying(value: boolean) {
 		playing = value;
-		ui.setPlaying(playing);
+		ui.setPlaying(playing, waiting);
 		lastTime = performance.now();
+	}
+
+	function advance() {
+		if (index < plays.length - 1) {
+			showPlay(index + 1);
+			return;
+		}
+		setReplay(false);
+		elapsed = playDuration(plays[index]);
+		waiting = live;
+		setPlaying(playing && live);
 	}
 
 	function frame(now: number) {
 		const deltaSeconds = Math.min((now - lastTime) / 1000, 0.1);
 		lastTime = now;
-		if (playing && !field.isTransitioning()) {
+		if (playing && waiting && (index < plays.length - 1 || !live)) {
+			if (index < plays.length - 1) {
+				showPlay(index + 1);
+			} else {
+				waiting = false;
+				setPlaying(false);
+			}
+		}
+		if (playing && !waiting && !field.isTransitioning()) {
 			if (replaying) {
 				resetSeconds += deltaSeconds;
 			}
@@ -60,12 +85,8 @@ export function startReplay(
 				if (slowEnabled && !replaying && !playSituation(play).event) {
 					setReplay(true);
 					elapsed = playDuration(play) - replaySeconds;
-				} else if (index < plays.length - 1) {
-					showPlay(index + 1);
 				} else {
-					setReplay(false);
-					elapsed = playDuration(plays[index]);
-					setPlaying(false);
+					advance();
 				}
 			}
 		}
@@ -88,51 +109,60 @@ export function startReplay(
 	}
 
 	ui.setPlays(plays, showPlay);
-	ui.bindControls({
-		previous: () => showPlay(index - 1),
-		next: () => showPlay(index + 1),
-		toggle: () => {
-			if (!playing && index === plays.length - 1 && elapsed >= playDuration(plays[index])) {
-				showPlay(0);
-			}
-			setPlaying(!playing);
-		},
-		select: showPlay,
-		slow: (enabled) => {
-			slowEnabled = enabled;
-			if (!enabled && replaying) {
-				if (index < plays.length - 1) {
-					showPlay(index + 1);
-				} else {
-					setReplay(false);
-					elapsed = playDuration(plays[index]);
-					setPlaying(false);
+	ui.bindControls(
+		{
+			previous: () => showPlay(index - 1),
+			next: () => showPlay(index + 1),
+			toggle: () => {
+				if (
+					!live &&
+					!playing &&
+					index === plays.length - 1 &&
+					elapsed >= playDuration(plays[index])
+				) {
+					showPlay(0);
 				}
-			}
+				setPlaying(!playing);
+			},
+			select: showPlay,
+			slow: (enabled) => {
+				slowEnabled = enabled;
+				if (!enabled && replaying) {
+					advance();
+				}
+			},
+			skipWalk() {
+				if (!field.isTransitioning()) {
+					return;
+				}
+				field.skipTransition();
+				field.update(plays[index], 0);
+				ui.showWalkSkip(false);
+				lastTime = performance.now();
+			},
+			reset: field.reset,
+			wide: field.setWide,
 		},
-		skipWalk() {
-			if (!field.isTransitioning()) {
-				return;
-			}
-			field.skipTransition();
-			field.update(plays[index], 0);
-			ui.showWalkSkip(false);
-			lastTime = performance.now();
-		},
-		reset: field.reset,
-		wide: field.setWide,
-	});
-	ui.setPlaying(false);
-	showPlay(0, false);
+		live,
+	);
+	setPlaying(live);
+	showPlay(index, live);
 	ui.ready();
 	requestAnimationFrame(frame);
 
-	return (nextPlays: Play[]) => {
+	return (nextPlays: Play[], following = live) => {
+		live = following;
+		if (!nextPlays.length) {
+			return;
+		}
+		const current = String(plays[index].sequenceNumber);
+		const selected = nextPlays.findIndex((p) => String(p.sequenceNumber) === current);
 		plays = nextPlays;
 		ui.setPlays(plays, showPlay);
-		if (index >= plays.length) {
-			showPlay(plays.length - 1);
+		if (selected < 0) {
+			showPlay(Math.min(index, plays.length - 1));
 		} else {
+			index = selected;
 			ui.showPlay(plays[index], index, plays.length, false);
 		}
 	};

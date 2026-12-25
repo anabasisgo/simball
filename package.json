@@ -4,29 +4,21 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"format": "oxlint --fix src tests server.ts fastcast.ts && oxfmt src/*.ts tests server.ts fastcast.ts *.config.ts",
-		"check": "tsc && oxlint src tests server.ts fastcast.ts",
+		"format": "oxlint --fix src tests && oxfmt src/*.ts tests *.config.ts",
+		"check": "tsc && oxlint src tests",
 		"test": "node --import tsx --test tests/*.test.ts",
-		"dev": "tsx server.ts",
+		"dev": "vite",
 		"build": "tsc && vite build",
-		"preview": "vite preview",
-		"start": "NODE_ENV=production tsx server.ts",
-		"dev:static": "VITE_DATA_PROVIDER=browser vite --base=/simball/",
-		"build:static": "tsc && VITE_DATA_PROVIDER=browser vite build --base=/simball/",
-		"preview:static": "vite preview --base=/simball/"
+		"preview": "vite preview"
 	},
 	"dependencies": {
 		"@fontsource-variable/akt": "^5.3.1",
-		"@hono/node-server": "^2.1.13",
 		"@tabler/icons": "^3.61.0",
-		"hono": "^5.0.5",
-		"three": "0.188.0",
-		"ws": "^8.23.4"
+		"three": "0.188.0"
 	},
 	"devDependencies": {
 		"@types/node": "^26.6.12",
 		"@types/three": "0.188.0",
-		"@types/ws": "^8.18.2",
 		"@vitejs/devtools": "^0.9.2",
 		"@vitejs/devtools-rolldown": "^0.9.2",
 		"@vitejs/devtools-vite": "^0.9.2",

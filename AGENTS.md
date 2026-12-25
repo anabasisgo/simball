@@ -1,6 +1,6 @@
 # Simball
 
-Simball turns ESPN NFL play data into 3D replays. The Node server in `server.ts` serves the app and game APIs. It shares one `fastcast.ts` subscription per live game.
+Simball turns ESPN NFL play data into 3D replays. The static app fetches ESPN data in `src/espn.ts` and connects to Fastcast in `src/browserStream.ts`.
 
 - `src/games.ts` lists games. `src/main.ts` loads a replay.
 - `src/capture.ts` applies live updates. `src/replay.ts` controls playback.

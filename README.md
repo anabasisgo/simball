@@ -11,40 +11,32 @@ pnpm install
 pnpm dev
 ```
 
-Open [localhost:3000](http://localhost:3000). To open a game directly, visit `/game/<id>` with its numeric ESPN game ID. Set `PORT` to change the server port.
-
-## Static preview
-
-Run `pnpm dev:static` and open the printed URL under `/simball/`. For a production preview, run `pnpm build:static` followed by `pnpm preview:static`. Both builds write to `dist`, so run `pnpm build` again before starting the Node production server.
-
-The static scripts select `VITE_DATA_PROVIDER=browser`. Publish the contents of `dist` at `/simball/` on GitHub Pages. The listing is now `index.html`, the viewer is `game.html?id=401873140`, and credits are at `credits.html`. The server keeps its original routes.
-
-Each static viewer connects directly to ESPN. Current scoreboards are cached for one minute and completed weeks for a day. IndexedDB keeps up to 25 completed replays for seven days. Clear site data to force a fresh download. If ESPN blocks a browser request or live updates repeatedly disconnect, try the server version. Keep the server as the default until two live games have been compared from the deployed origin.
+Open the URL printed by Vite, usually [localhost:5173/simball/](http://localhost:5173/simball/). Direct replay links use a numeric ESPN game ID, for example `/simball/game.html?id=401873140`.
 
 ## How replays work
 
-For completed games, the server fetches the ESPN game summary. The server reads the play list from the summary or collects plays from individual drives.
+The browser fetches scoreboards and completed game summaries directly from ESPN. It uses the summary’s plays or collects them from previous drives. Current scoreboards are cached for one minute and completed weeks for a day. IndexedDB keeps up to 25 completed replays for seven days. Clear site data to force a fresh download.
 
-For live games, the browser connects to `/ws/game/<id>`. The server opens one ESPN Fastcast subscription per game, sends new viewers a compact play list, and disconnects when the last viewer leaves. No separate reader or capture file is required.
-
-The server uses message IDs to apply updates in order and skip duplicates, even when updates arrive before the initial snapshot. Browsers receive only changed plays, removed sequence numbers and final status. Live playback starts with up to three recent plays and slow-motion replays enabled. At the end of the queue it waits for the next play unless paused. ESPN doesn't document Fastcast, so changes to the feed could break live replays.
+Each live viewer connects to ESPN Fastcast. The browser applies updates in message order, filters duplicates and sends only play changes and final status to the replay. Live playback starts with up to three recent plays and slow-motion replays enabled. At the end of the queue it waits for the next play unless paused. ESPN doesn't document Fastcast, so changes to the feed could break live replays.
 
 ## Checks
 
 ```sh
 pnpm format  # Apply lint fixes and format TypeScript
 pnpm check   # Type-check and lint
-pnpm test    # Run the capture tests
+pnpm test    # Run the test suite
 ```
 
 ## Production
 
 ```sh
 pnpm build
-pnpm start
+pnpm preview
 ```
 
-Run the Node server in production. Hosting `dist/` alone leaves the app without its API and WebSocket routes. Keep the development dependencies installed because the server runs through `tsx` and imports Vite.
+Publish the contents of `dist/` at `/simball/` on GitHub Pages or another static host. Change `base` in `vite.config.ts` for a different path. The listing, replay and credits pages work without server rewrites.
+
+If games fail to load, check the browser network panel for blocked ESPN requests. Live replays also require WebSocket access to Fastcast. The app reconnects automatically after a disconnect.
 
 See [third-party assets](THIRD_PARTY_ASSETS.md) for credits.
 

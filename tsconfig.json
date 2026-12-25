@@ -20,5 +20,5 @@
 		"erasableSyntaxOnly": true,
 		"noFallthroughCasesInSwitch": true
 	},
-	"include": ["src", "server.ts", "fastcast.ts", "vite.config.ts", "tests"]
+	"include": ["src", "vite.config.ts", "tests"]
 }

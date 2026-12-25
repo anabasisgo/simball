@@ -1,17 +1,8 @@
 import { replayPlay } from "./feed";
-import type { GameState, LiveUpdate, Play, Team } from "./types";
+import type { GameState, Play, Team } from "./types";
 export interface GameDetails extends Pick<GameState, "boxscore"> {
 	status?: string;
 	plays?: Play[];
-}
-export interface GameProvider {
-	getScoreboard(week?: string): Promise<Board>;
-	getGame(id: string, signal: AbortSignal): Promise<GameDetails>;
-	subscribe(
-		id: string,
-		signal: AbortSignal,
-		onUpdate: (update: LiveUpdate, details?: GameDetails) => void,
-	): Promise<void>;
 }
 export const validWeek = /^\d{4}-[123]-[1-9]\d?$/;
 export const validId = /^\d+$/;

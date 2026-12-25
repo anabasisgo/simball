@@ -1,10 +1,11 @@
 import { createStadiumAudio } from "./audio";
-import { validId, type GameDetails } from "./data";
+import { subscribe } from "./browserStream";
 import "@fontsource-variable/akt";
 
 import "./style.css";
+import { validId, type GameDetails } from "./data";
+import { getGame } from "./espn";
 import { createField } from "./field";
-import { provider } from "./provider";
 import { startReplay } from "./replay";
 import type { GameState, Play } from "./types";
 import { createReplayUI } from "./ui";
@@ -14,15 +15,14 @@ async function init() {
 
 	try {
 		const params = new URLSearchParams(location.search);
-		const browser = import.meta.env.VITE_DATA_PROVIDER === "browser";
-		const id = browser ? params.get("id") : location.pathname.split("/").at(-1);
+		const id = params.get("id");
 		if (!id || !validId.test(id)) {
 			throw Error("Invalid game ID.");
 		}
 		const controller = new AbortController();
 		window.addEventListener("pagehide", () => controller.abort(), { once: true });
 		let game: GameDetails | undefined;
-		const hinted = browser && params.get("live") === "1";
+		const hinted = params.get("live") === "1";
 		window.addEventListener("pageshow", (event) => {
 			if (event.persisted) {
 				location.reload();
@@ -81,7 +81,7 @@ async function init() {
 			}
 			loading = true;
 			try {
-				const details = await provider.getGame(id!, controller.signal);
+				const details = await getGame(id!, controller.signal);
 				if (controller.signal.aborted) {
 					return;
 				}
@@ -128,7 +128,7 @@ async function init() {
 			},
 			{ once: true },
 		);
-		await provider.subscribe(id, controller.signal, (update, details) => {
+		await subscribe(id, controller.signal, (update, details) => {
 			if (update.snapshot) {
 				plays.clear();
 			}

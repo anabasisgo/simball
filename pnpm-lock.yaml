@@ -200,21 +200,12 @@ importers:
       '@fontsource-variable/akt':
         specifier: ^5.3.1
         version: 5.3.1
-      '@hono/node-server':
-        specifier: ^2.1.13
-        version: 2.1.13(hono@5.0.5)
       '@tabler/icons':
         specifier: ^3.61.0
         version: 3.61.0
-      hono:
-        specifier: ^5.0.5
-        version: 5.0.5
       three:
         specifier: 0.188.0
         version: 0.188.0
-      ws:
-        specifier: ^8.23.4
-        version: 8.23.4
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -222,9 +213,6 @@ importers:
       '@types/three':
         specifier: 0.188.0
         version: 0.188.0
-      '@types/ws':
-        specifier: ^8.18.2
-        version: 8.18.2
       '@vitejs/devtools':
         specifier: ^0.9.2
         version: 0.9.2(@vitejs/devtools-rolldown@0.9.2)(@vitejs/devtools-vite@0.9.2)(crossws@0.4.17(srvx@1.0.11))(srvx@1.0.11)(vite@8.4.5)
@@ -517,12 +505,6 @@ packages:
 
   '@fontsource-variable/akt@5.3.1':
     resolution: {integrity: sha512-lO/d1Ay3AMzgko4uU911Vz9dgVxaz83WOi/2MYAAwzc3TySItnUWfh/PyNxQMiL2p8pa10hyd0J9jx95m7+row==}
-
-  '@hono/node-server@2.1.13':
-    resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      hono: ^4 || ^5.0.0-0
 
   '@json-render/core@0.23.2':
     resolution: {integrity: sha512-2BRXjS2uWLLmlPnlw9kvtCYJFSmnYqBhUyqf6dx7MheKhedGoz80rf4s0XTdGDVue2MLwnFqpcamcEnHi1HLeQ==}
@@ -917,9 +899,6 @@ packages:
   '@types/webxr@0.5.24':
     resolution: {integrity: sha512-h8fgEd/DpoS9CBrjEQXR+dIDraopAEfu4wYVNY2tEPwk60stPWhvZMf4Foo5FakuQ7HFZoa8WceaWFervK2Ovg==}
 
-  '@types/ws@8.18.2':
-    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
-
   '@typescript/typescript-aix-ppc64@7.1.2':
     resolution: {integrity: sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==}
     engines: {node: '>=16.20.0'}
@@ -1181,10 +1160,6 @@ packages:
         optional: true
       ocache:
         optional: true
-
-  hono@5.0.5:
-    resolution: {integrity: sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw==}
-    engines: {node: '>=22.12.0'}
 
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
@@ -1465,18 +1440,6 @@ packages:
     engines: {node: '>= 8'}
     hasBin: true
 
-  ws@8.23.4:
-    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
   zigpty@0.2.1:
     resolution: {integrity: sha512-MR9JqJx2wf5f4wz8zpx050AlqrmWeIW+1h0SO5iEyhG3HFRjY5luC3szS2ux2EGuPjE5OU9ZAuiCBeMWBTrqZw==}
 
@@ -1653,10 +1616,6 @@ snapshots:
     optional: true
 
   '@fontsource-variable/akt@5.3.1': {}
-
-  '@hono/node-server@2.1.13(hono@5.0.5)':
-    dependencies:
-      hono: 5.0.5
 
   '@json-render/core@0.23.2(zod@4.6.7)':
     dependencies:
@@ -1875,10 +1834,6 @@ snapshots:
       meshoptimizer: 1.1.1
 
   '@types/webxr@0.5.24': {}
-
-  '@types/ws@8.18.2':
-    dependencies:
-      '@types/node': 26.6.12
 
   '@typescript/typescript-aix-ppc64@7.1.2':
     optional: true
@@ -2110,8 +2065,6 @@ snapshots:
       srvx: 1.0.11
     optionalDependencies:
       crossws: 0.4.17(srvx@1.0.11)
-
-  hono@5.0.5: {}
 
   isexe@2.0.0: {}
 
@@ -2367,8 +2320,6 @@ snapshots:
   which@2.0.2:
     dependencies:
       isexe: 2.0.0
-
-  ws@8.23.4: {}
 
   zigpty@0.2.1: {}
 

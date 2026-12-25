@@ -1,6 +1,6 @@
-import { request, normalizeGame, validId, type GameProvider } from "./data";
+import { request, normalizeGame, validId, type GameDetails } from "./data";
 import { createFeed } from "./feed";
-import type { GameState, PatchOperation } from "./types";
+import type { GameState, LiveUpdate, PatchOperation } from "./types";
 
 type Envelope = { "~c"?: number; pl: string | PatchOperation[] };
 export async function decode(payload: string | Envelope): Promise<PatchOperation[]> {
@@ -13,7 +13,11 @@ export async function decode(payload: string | Envelope): Promise<PatchOperation
 	return new Response(stream).json();
 }
 
-export const subscribe: GameProvider["subscribe"] = async (id, signal, emit) => {
+export async function subscribe(
+	id: string,
+	signal: AbortSignal,
+	emit: (update: LiveUpdate, details?: GameDetails) => void,
+) {
 	if (!validId.test(id)) {
 		throw Error("Invalid game");
 	}
@@ -128,4 +132,4 @@ export const subscribe: GameProvider["subscribe"] = async (id, signal, emit) => 
 		});
 		delay = Math.min(delay * 2, 30000);
 	}
-};
+}

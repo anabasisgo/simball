@@ -2,8 +2,8 @@ import "@fontsource-variable/akt";
 import "./style.css";
 import "./games.css";
 import type { Game } from "./data";
+import { getScoreboard } from "./espn";
 import { createIcon } from "./icons";
-import { provider } from "./provider";
 const games = document.querySelector<HTMLElement>("#games")!;
 const week = document.querySelector<HTMLSelectElement>("#week")!;
 const message = document.querySelector<HTMLElement>("#message")!;
@@ -20,10 +20,7 @@ function matchup(game: Game) {
 	const row = document.createElement(scheduled ? "div" : "a");
 	row.className = "matchup";
 	if (row instanceof HTMLAnchorElement) {
-		row.href =
-			import.meta.env.VITE_DATA_PROVIDER === "browser"
-				? `${import.meta.env.BASE_URL}game.html?id=${encodeURIComponent(game.id)}${state === "in" ? "&live=1" : ""}`
-				: `/game/${encodeURIComponent(game.id)}`;
+		row.href = `${import.meta.env.BASE_URL}game.html?id=${encodeURIComponent(game.id)}${state === "in" ? "&live=1" : ""}`;
 	}
 	const teams = document.createElement("div");
 	const competitors = game.competitions[0].competitors;
@@ -106,7 +103,7 @@ async function load() {
 	message.textContent = "Loading games…";
 	games.replaceChildren();
 	try {
-		const board = await provider.getScoreboard(week.value);
+		const board = await getScoreboard(week.value);
 		render(board.events);
 		if (week.value) {
 			return;
@@ -129,7 +126,7 @@ async function load() {
 		}
 		if (previous) {
 			try {
-				const past = await provider.getScoreboard(previous);
+				const past = await getScoreboard(previous);
 				const ids = new Set(board.events.map((g) => g.id));
 				render([
 					...board.events,

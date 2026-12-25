@@ -36,6 +36,7 @@ test("replays late updates in order and resets on a newer checkpoint", () => {
 	assert.equal(capture(update(2))?.plays[0].homeScore, 3);
 	assert.deepEqual(capture({ ...checkpoint, messageId: 4 })?.plays, [{ sequenceNumber: 2 }]);
 	assert.equal(capture(update(3)), undefined);
+	assert.equal(capture(checkpoint), undefined);
 });
 
 test("sorts added plays by sequence", () => {

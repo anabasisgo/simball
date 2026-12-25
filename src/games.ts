@@ -20,7 +20,10 @@ function matchup(game: Game) {
 	const row = document.createElement(scheduled ? "div" : "a");
 	row.className = "matchup";
 	if (row instanceof HTMLAnchorElement) {
-		row.href = `/game/${encodeURIComponent(game.id)}`;
+		row.href =
+			import.meta.env.VITE_DATA_PROVIDER === "browser"
+				? `${import.meta.env.BASE_URL}game.html?id=${encodeURIComponent(game.id)}${state === "in" ? "&live=1" : ""}`
+				: `/game/${encodeURIComponent(game.id)}`;
 	}
 	const teams = document.createElement("div");
 	const competitors = game.competitions[0].competitors;

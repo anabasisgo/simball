@@ -57,12 +57,12 @@ async function page(file: string, path: string) {
 	return vite ? vite.transformIndexHtml(path, html) : html;
 }
 
-app.get("/", async (c) => c.html(await page("games.html", "/")));
+app.get("/", async (c) => c.html(await page("index.html", "/")));
 app.get("/game/:id", async (c) => {
 	if (!validId.test(c.req.param("id"))) {
 		return c.notFound();
 	}
-	return c.html(await page("index.html", c.req.path));
+	return c.html(await page("game.html", c.req.path));
 });
 
 if (production) {

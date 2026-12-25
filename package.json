@@ -10,7 +10,10 @@
 		"dev": "tsx server.ts",
 		"build": "tsc && vite build",
 		"preview": "vite preview",
-		"start": "NODE_ENV=production tsx server.ts"
+		"start": "NODE_ENV=production tsx server.ts",
+		"dev:static": "VITE_DATA_PROVIDER=browser vite --base=/simball/",
+		"build:static": "tsc && VITE_DATA_PROVIDER=browser vite build --base=/simball/",
+		"preview:static": "vite preview --base=/simball/"
 	},
 	"dependencies": {
 		"@fontsource-variable/akt": "^5.3.1",

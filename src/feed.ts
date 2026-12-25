@@ -43,6 +43,7 @@ export function createFeed() {
 				return;
 			}
 			const final = result.state.header?.competitions?.[0]?.status?.type?.state === "post";
+			const initial = !latest;
 			const plays = result.plays.map(replayPlay);
 			const next = new Map<string, string>();
 			const changed = plays.filter((play) => {
@@ -57,7 +58,12 @@ export function createFeed() {
 			}
 			previous = next;
 			latest = { plays, final };
-			return { plays: changed, removed: removed.length ? removed : undefined, final };
+			return {
+				...(initial ? { snapshot: true } : {}),
+				plays: changed,
+				removed: removed.length ? removed : undefined,
+				final,
+			};
 		},
 	};
 }

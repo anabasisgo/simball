@@ -1,5 +1,5 @@
 import { createStadiumAudio } from "./audio";
-import { validId } from "./data";
+import { validId, type GameDetails } from "./data";
 import "@fontsource-variable/akt";
 
 import "./style.css";
@@ -13,21 +13,21 @@ async function init() {
 	const ui = createReplayUI();
 
 	try {
-		const id = location.pathname.split("/").at(-1);
+		const params = new URLSearchParams(location.search);
+		const browser = import.meta.env.VITE_DATA_PROVIDER === "browser";
+		const id = browser ? params.get("id") : location.pathname.split("/").at(-1);
 		if (!id || !validId.test(id)) {
 			throw Error("Invalid game ID.");
 		}
 		const controller = new AbortController();
 		window.addEventListener("pagehide", () => controller.abort(), { once: true });
-		const game = await provider.getGame(id, controller.signal);
-		const status = game.status;
-		if (status === "pre") {
-			throw new Error("This game has not started yet.");
-		}
-		if (status !== "in" && status !== "post") {
-			throw new Error("Game status is unavailable.");
-		}
-
+		let game: GameDetails | undefined;
+		const hinted = browser && params.get("live") === "1";
+		window.addEventListener("pageshow", (event) => {
+			if (event.persisted) {
+				location.reload();
+			}
+		});
 		let replay: Promise<ReturnType<typeof startReplay>> | undefined;
 
 		async function display(game: Pick<GameState, "boxscore">, plays: Play[], live = false) {
@@ -35,7 +35,7 @@ async function init() {
 			const away = teams?.find((x) => x.homeAway === "away")?.team;
 			const home = teams?.find((x) => x.homeAway === "home")?.team;
 			if (!away || !home || !plays.length) {
-				if (status === "post") {
+				if (!live) {
 					throw new Error("Replay data is unavailable for this game.");
 				}
 				return;
@@ -57,12 +57,64 @@ async function init() {
 			await replay;
 		}
 
-		if (status === "post") {
-			await display(game, game.plays ?? []);
+		const plays = new Map<string, Play>();
+		let final = false;
+		function render() {
+			if (!game || controller.signal.aborted) {
+				return;
+			}
+			void display(
+				game,
+				[...plays.values()].sort(
+					(a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber),
+				),
+				!final,
+			).catch(fail);
+			if (final) {
+				controller.abort();
+			}
+		}
+		let loading = false;
+		async function summary() {
+			if (loading || controller.signal.aborted) {
+				return;
+			}
+			loading = true;
+			try {
+				const details = await provider.getGame(id!, controller.signal);
+				if (controller.signal.aborted) {
+					return;
+				}
+				if (details.status === "pre") {
+					throw Error("This game has not started yet.");
+				}
+				if (details.status !== "in" && details.status !== "post") {
+					throw Error("Game status is unavailable.");
+				}
+				game = details;
+				if (game.status === "post") {
+					controller.abort();
+					await display(game, game.plays ?? []);
+				} else if (plays.size) {
+					render();
+				}
+			} finally {
+				loading = false;
+			}
+		}
+		if (!hinted) {
+			await summary();
+		}
+		if (controller.signal.aborted) {
 			return;
 		}
-		const plays = new Map<string, Play>();
-		await provider.subscribe(id, controller.signal, (update) => {
+		const timer = setTimeout(() => {
+			if (!game) {
+				void summary().catch(fail);
+			}
+		}, 15000);
+		controller.signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+		await provider.subscribe(id, controller.signal, (update, details) => {
 			if (update.snapshot) {
 				plays.clear();
 			}
@@ -73,16 +125,24 @@ async function init() {
 				plays.set(String(play.sequenceNumber), play);
 			}
 
-			void display(
-				game,
-				[...plays.values()].sort(
-					(a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber),
-				),
-				!update.final,
-			).catch(fail);
-			if (update.final) {
-				controller.abort();
+			final = update.final;
+			if (!game && details) {
+				clearTimeout(timer);
+				if (
+					details.status === "in" &&
+					["away", "home"].every((side) =>
+						details.boxscore?.teams?.some(
+							(t) => t.homeAway === side && t.team?.abbreviation,
+						),
+					)
+				) {
+					game = details;
+				} else {
+					void summary().catch(fail);
+					return;
+				}
 			}
+			render();
 		});
 	} catch (error) {
 		fail(error);

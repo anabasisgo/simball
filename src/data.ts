@@ -29,7 +29,7 @@ export interface Game {
 }
 export interface Board {
 	season: { year: number; type: number };
-	week?: { number: number };
+	week?: { number?: number };
 	leagues: {
 		calendar: {
 			label: string;

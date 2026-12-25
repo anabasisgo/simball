@@ -75,6 +75,13 @@ export function createCapture() {
 			!Array.isArray(record.data) &&
 			record.data?.entities?.plays
 		) {
+			if (
+				checkpoint &&
+				checkpoint.topic === record.topic &&
+				id <= Number(checkpoint.messageId)
+			) {
+				return;
+			}
 			checkpoint = record;
 			state = undefined;
 			for (const [key, update] of updates) {

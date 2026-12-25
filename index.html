@@ -4,152 +4,31 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="theme-color" content="#ffffff" />
-		<title>Simball · Game replay</title>
+		<title>Simball · NFL games</title>
 	</head>
 	<body>
 		<div class="shell">
 			<header class="app-header">
-				<a class="brand" href="/" aria-label="Simball home">Simball</a>
-				<span>Football / Game replay</span>
+				<a class="brand" href="%BASE_URL%" aria-label="Simball home">Simball</a>
+				<span>Football / NFL games</span>
 				<span class="app-note">Simulated movement from play-by-play data</span>
 			</header>
 
-			<div class="workspace">
-				<main class="replay">
-					<section class="scoreboard" aria-label="Scoreboard">
-						<div class="team">
-							<div class="team-identity">
-								<span class="team-name"
-									><span class="team-side">Away</span>
-									<span id="away-name">—</span></span
-								>
-								<strong class="team-abbr" id="away-abbr">—</strong>
-							</div>
-							<strong class="score" id="away-score">—</strong>
-						</div>
-						<div class="game-clock">
-							<strong id="clock">—</strong>
-							<small id="period">—</small>
-						</div>
-						<div class="team">
-							<div class="team-identity">
-								<span class="team-name"
-									><span class="team-side">Home</span>
-									<span id="home-name">—</span></span
-								>
-								<strong class="team-abbr" id="home-abbr">—</strong>
-							</div>
-							<strong class="score" id="home-score">—</strong>
-						</div>
-					</section>
-
-					<div class="field-wrap">
-						<canvas
-							class="field"
-							id="field"
-							aria-label="Simulated football field"
-						></canvas>
-						<button id="skip-walk" type="button" hidden>Skip walk-back</button>
-						<output id="replay-badge" hidden>Replay · ½ speed</output>
-						<div class="overlay" id="overlay" role="status">
-							<div>
-								<strong id="status-title">Loading game replay</strong>
-								<p id="status-text">Reading game data and preparing the field…</p>
-							</div>
-						</div>
-					</div>
-					<div class="field-tools">
-						<span>Drag to rotate, right-drag to pan, or scroll to zoom.</span>
-						<div class="camera-actions">
-							<label class="slow-option"><input type="checkbox" id="slow-replay" /> Slow-motion replays</label>
-							<select id="camera-view" aria-label="Camera view">
-								<option value="broadcast">Broadcast</option>
-								<option value="wide">Full field</option>
-							</select>
-							<button id="camera-reset" type="button">Reset view</button>
-						</div>
-					</div>
-
-					<div class="audio-controls" aria-label="Stadium audio">
-						<button id="sound-toggle" type="button" aria-label="Unmute stadium audio">
-							Unmute
-						</button>
-						<label for="sound-volume">Volume</label>
-						<input id="sound-volume" type="range" min="0" max="100" value="55" />
-						<output id="sound-status" aria-live="polite"></output>
-						<a href="%BASE_URL%credits.html" target="_blank" rel="noopener"
-							>Asset credits</a
-						>
-					</div>
-					<section class="playbar" aria-label="Replay controls">
-						<div class="controls">
-							<button id="prev" type="button" aria-label="Previous play" disabled>
-								Previous
-							</button>
-							<button
-								id="toggle"
-								class="primary-button"
-								type="button"
-								aria-label="Play"
-								aria-pressed="false"
-								disabled
-							>
-								Play
-							</button>
-							<button id="next" type="button" aria-label="Next play" disabled>
-								Next
-							</button>
-							<output class="playback-state" id="playback-state" aria-live="polite"
-								>Loading</output
-							>
-							<span class="duration" id="duration">5.5 s replay</span>
-						</div>
-						<div class="seek">
-							<label for="scrub">Play</label>
-							<input id="scrub" type="range" min="0" max="0" value="0" disabled />
-							<output id="counter" for="scrub">— / —</output>
-						</div>
-					</section>
-
-					<section class="play-detail" aria-labelledby="play-title">
-						<div class="section-heading">
-							<span id="play-number">Play —</span>
-							<span id="play-type">—</span>
-						</div>
-						<h1 id="play-title">Loading game data</h1>
-						<div class="play-body">
-							<p id="description">Select a play to see its description.</p>
-							<dl class="play-facts">
-								<div>
-									<dt>Down &amp; distance</dt>
-									<dd><strong id="down">—</strong></dd>
-								</div>
-								<div>
-									<dt>Ball on</dt>
-									<dd><strong id="position">—</strong></dd>
-								</div>
-							</dl>
-						</div>
-					</section>
-				</main>
-
-				<aside class="play-list" aria-labelledby="timeline-heading">
-					<div class="section-heading">
-						<h2 id="timeline-heading">Play by play</h2>
-						<span id="play-count">Loading</span>
-					</div>
-					<div class="timeline-columns" aria-hidden="true">
-						<span>No.</span><span>Clock</span><span>Play details</span>
-					</div>
-					<div class="timeline" id="timeline" aria-label="Choose a play"></div>
-				</aside>
-			</div>
-
+			<main class="games">
+				<div class="games-heading">
+					<h1>NFL games</h1>
+					<select id="week" aria-label="Choose an NFL week">
+						<option value="">Latest games</option>
+					</select>
+				</div>
+				<p id="message" role="status">Loading games…</p>
+				<div id="games"></div>
+			</main>
 			<footer class="app-footer">
 				<span>Source: ESPN</span>
 				<span>Simball estimates player movement without tracking data.</span>
 			</footer>
 		</div>
-		<script type="module" src="/src/main.ts"></script>
+		<script type="module" src="/src/games.ts"></script>
 	</body>
 </html>

@@ -13,9 +13,17 @@ pnpm dev
 
 Open [localhost:3000](http://localhost:3000). To open a game directly, visit `/game/<id>` with its numeric ESPN game ID. Set `PORT` to change the server port.
 
+## Static preview
+
+Run `pnpm dev:static` and open the printed URL under `/simball/`. For a production preview, run `pnpm build:static` followed by `pnpm preview:static`. Both builds write to `dist`, so run `pnpm build` again before starting the Node production server.
+
+The static scripts select `VITE_DATA_PROVIDER=browser`. Publish the contents of `dist` at `/simball/` on GitHub Pages. The listing is now `index.html`, the viewer is `game.html?id=401873140`, and credits are at `credits.html`. The server keeps its original routes.
+
+Each static viewer connects directly to ESPN. Current scoreboards are cached for one minute and completed weeks for a day. IndexedDB keeps up to 25 completed replays for seven days. Clear site data to force a fresh download. If ESPN blocks a browser request or live updates repeatedly disconnect, try the server version. Keep the server as the default until two live games have been compared from the deployed origin.
+
 ## How replays work
 
-For completed games, the server fetches the ESPN game summary. The browser reads the play list from the summary or collects plays from individual drives.
+For completed games, the server fetches the ESPN game summary. The server reads the play list from the summary or collects plays from individual drives.
 
 For live games, the browser connects to `/ws/game/<id>`. The server opens one ESPN Fastcast subscription per game, sends new viewers a compact play list, and disconnects when the last viewer leaves. No separate reader or capture file is required.
 

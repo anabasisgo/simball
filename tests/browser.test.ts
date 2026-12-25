@@ -3,6 +3,7 @@ import test from "node:test";
 import { deflateSync } from "node:zlib";
 
 import { decode, subscribe } from "../src/browserStream";
+import { cachedGame, deduplicate, usable } from "../src/cache";
 import { normalizeGame } from "../src/data";
 
 test("plain and deflated patches decode identically", async () => {
@@ -67,3 +68,32 @@ test(
 		assert.equal(closed, 2);
 	},
 );
+
+test("unavailable storage falls back to one request for concurrent readers", async () => {
+	let calls = 0;
+	const get = deduplicate((id) =>
+		cachedGame(id, async () => {
+			calls++;
+			return { status: "post", plays: [{ sequenceNumber: 1 }] };
+		}),
+	);
+	await Promise.all([get("1"), get("1")]);
+	assert.equal(calls, 1);
+	await get("1");
+	assert.equal(calls, 2);
+});
+test("expired or incomplete replays cannot be reused", () => {
+	const teams = ["home", "away"].map((homeAway) => ({
+		homeAway,
+		team: { id: homeAway, abbreviation: "T" },
+	}));
+	const entry = {
+		id: "1",
+		used: 1,
+		expires: Date.now() + 10000,
+		game: { status: "post", plays: [{ sequenceNumber: 1 }], boxscore: { teams } },
+	};
+	assert.ok(usable(entry));
+	assert.ok(!usable({ ...entry, expires: 1 }));
+	assert.ok(!usable({ ...entry, game: {} }));
+});

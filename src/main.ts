@@ -113,7 +113,21 @@ async function init() {
 				void summary().catch(fail);
 			}
 		}, 15000);
-		controller.signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+		const stalled = setTimeout(() => {
+			if (!replay && !controller.signal.aborted) {
+				ui.fail(
+					"Still waiting for live plays. Reconnecting automatically. Refresh to retry.",
+				);
+			}
+		}, 45000);
+		controller.signal.addEventListener(
+			"abort",
+			() => {
+				clearTimeout(timer);
+				clearTimeout(stalled);
+			},
+			{ once: true },
+		);
 		await provider.subscribe(id, controller.signal, (update, details) => {
 			if (update.snapshot) {
 				plays.clear();

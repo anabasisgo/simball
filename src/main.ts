@@ -1,9 +1,12 @@
-import "@fontsource-variable/akt";
-import "./style.css";
 import { createStadiumAudio } from "./audio";
+import { validId } from "./data";
+import "@fontsource-variable/akt";
+
+import "./style.css";
 import { createField } from "./field";
+import { provider } from "./provider";
 import { startReplay } from "./replay";
-import type { GameState, Play, LiveUpdate } from "./types";
+import type { GameState, Play } from "./types";
 import { createReplayUI } from "./ui";
 
 async function init() {
@@ -11,12 +14,12 @@ async function init() {
 
 	try {
 		const id = location.pathname.split("/").at(-1);
-		const response = await fetch(`/api/game/${encodeURIComponent(id ?? "")}`);
-		if (!response.ok) {
-			throw new Error("Could not load game data.");
+		if (!id || !validId.test(id)) {
+			throw Error("Invalid game ID.");
 		}
-
-		const game = await response.json();
+		const controller = new AbortController();
+		window.addEventListener("pagehide", () => controller.abort(), { once: true });
+		const game = await provider.getGame(id, controller.signal);
 		const status = game.status;
 		if (status === "pre") {
 			throw new Error("This game has not started yet.");
@@ -58,49 +61,38 @@ async function init() {
 			await display(game, game.plays ?? []);
 			return;
 		}
-		function connect() {
-			const plays = new Map<string, Play>();
-			let final = false;
-			const url = new URL(`/ws/game/${id}`, location.href);
-			url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-			const socket = new WebSocket(url);
-			socket.onmessage = (event) => {
-				try {
-					const update: LiveUpdate = JSON.parse(event.data);
-					for (const key of update.removed ?? []) {
-						plays.delete(key);
-					}
-					for (const play of update.plays) {
-						plays.set(String(play.sequenceNumber), play);
-					}
-					final = update.final;
-					void display(
-						game,
-						[...plays.values()].sort(
-							(a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber),
-						),
-						!final,
-					).catch(fail);
-					if (final) {
-						socket.close();
-					}
-				} catch (error) {
-					console.warn("Invalid game update", error);
-				}
-			};
-			socket.onclose = () => {
-				if (!final) {
-					setTimeout(connect, 2000);
-				}
-			};
-		}
-		connect();
+		const plays = new Map<string, Play>();
+		await provider.subscribe(id, controller.signal, (update) => {
+			if (update.snapshot) {
+				plays.clear();
+			}
+			for (const key of update.removed ?? []) {
+				plays.delete(key);
+			}
+			for (const play of update.plays) {
+				plays.set(String(play.sequenceNumber), play);
+			}
+
+			void display(
+				game,
+				[...plays.values()].sort(
+					(a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber),
+				),
+				!update.final,
+			).catch(fail);
+			if (update.final) {
+				controller.abort();
+			}
+		});
 	} catch (error) {
 		fail(error);
 	}
 	function fail(error: unknown) {
 		console.error(error);
-		ui.fail(error instanceof Error ? error.message : "An unexpected error occurred.");
+		ui.fail(
+			(error instanceof Error ? error.message : "An unexpected error occurred.") +
+				" Refresh to retry.",
+		);
 	}
 }
 void init();

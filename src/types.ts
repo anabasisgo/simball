@@ -51,6 +51,7 @@ export interface CaptureRecord {
 }
 
 export interface LiveUpdate {
+	snapshot?: boolean;
 	plays: Play[];
 	removed?: string[];
 	final: boolean;

@@ -8,10 +8,8 @@ import { createServer as createViteServer } from "vite";
 import { WebSocket, WebSocketServer } from "ws";
 
 import { streamGame } from "./fastcast";
-import { createFeed, replayPlay } from "./src/feed";
-import type { Board } from "./src/games";
-import type { Play, Team } from "./src/types";
-
+import { normalizeBoard, normalizeGame, validWeek, validId, type Board } from "./src/data";
+import { createFeed } from "./src/feed";
 const app = new Hono();
 const ESPN_API = "https://site.api.espn.com/apis/site/v2/sports/football/nfl";
 
@@ -25,82 +23,26 @@ async function fetchEspn(path: string) {
 
 app.get("/api/games", async (c) => {
 	const week = c.req.query("week");
-	if (week !== undefined && !/^\d{4}-[123]-[1-9]\d?$/.test(week)) {
+	if (week !== undefined && !validWeek.test(week)) {
 		return c.json({ error: "Invalid NFL week" }, 400);
 	}
 	const [year, type, number] = week?.split("-") ?? [];
 	const query = week ? `?dates=${year}&seasontype=${type}&week=${number}` : "";
 	try {
 		const board: Board = await fetchEspn("/scoreboard" + query);
-		const events = board.events.map(
-			({
-				id,
-				date,
-				status: {
-					type: { state, shortDetail },
-				},
-				competitions,
-			}) => ({
-				id,
-				date,
-				status: { type: { state, shortDetail } },
-				competitions: [
-					{
-						competitors: competitions[0].competitors.map(
-							({ homeAway, score, team: { displayName, color } }) => ({
-								homeAway,
-								score,
-								team: { displayName, color },
-							}),
-						),
-					},
-				],
-			}),
-		);
-		if (week) {
-			return c.json({ events });
-		}
-		const { year, type } = board.season;
-		const calendar = board.leagues[0].calendar.map(({ label, value, entries }) => ({
-			label,
-			value,
-			entries: entries?.map(({ label, value, startDate }) => ({ label, value, startDate })),
-		}));
-		return c.json({
-			events,
-			season: { year, type },
-			week: { number: board.week?.number },
-			leagues: [{ calendar }],
-		});
+		return c.json(normalizeBoard(board, week));
 	} catch {
 		return c.json({ error: "ESPN scoreboard unavailable" }, 502);
 	}
 });
 
 app.get("/api/game/:id", async (c) => {
-	if (!/^\d+$/.test(c.req.param("id"))) {
+	if (!validId.test(c.req.param("id"))) {
 		return c.json({ error: "Invalid game ID" }, 400);
 	}
 	try {
 		const game = await fetchEspn(`/summary?event=${c.req.param("id")}`);
-		const status = game.header?.competitions?.[0]?.status?.type?.state;
-		const teams = game.boxscore?.teams?.map(
-			({
-				homeAway,
-				team: { id, abbreviation, color, displayName, location },
-			}: {
-				homeAway: string;
-				team: Team;
-			}) => ({ homeAway, team: { id, abbreviation, color, displayName, location } }),
-		);
-		const plays =
-			status === "post"
-				? (
-						game.plays ??
-						game.drives?.previous?.flatMap((d: { plays?: Play[] }) => d.plays ?? [])
-					)?.map(replayPlay)
-				: undefined;
-		return c.json({ status, boxscore: { teams }, plays });
+		return c.json(normalizeGame(game));
 	} catch {
 		return c.json({ error: "Game unavailable" }, 502);
 	}
@@ -117,7 +59,7 @@ async function page(file: string, path: string) {
 
 app.get("/", async (c) => c.html(await page("games.html", "/")));
 app.get("/game/:id", async (c) => {
-	if (!/^\d+$/.test(c.req.param("id"))) {
+	if (!validId.test(c.req.param("id"))) {
 		return c.notFound();
 	}
 	return c.html(await page("index.html", c.req.path));

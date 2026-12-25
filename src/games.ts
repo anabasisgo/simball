@@ -1,33 +1,9 @@
 import "@fontsource-variable/akt";
 import "./style.css";
 import "./games.css";
+import type { Game } from "./data";
 import { createIcon } from "./icons";
-
-interface Game {
-	id: string;
-	date: string;
-	status: { type: { state: string; shortDetail: string } };
-	competitions: {
-		competitors: {
-			homeAway: string;
-			score: string;
-			team: { displayName: string; color?: string };
-		}[];
-	}[];
-}
-export interface Board {
-	season: { year: number; type: number };
-	week?: { number: number };
-	leagues: {
-		calendar: {
-			label: string;
-			value: string;
-			entries?: { label: string; value: string; startDate: string }[];
-		}[];
-	}[];
-	events: Game[];
-}
-
+import { provider } from "./provider";
 const games = document.querySelector<HTMLElement>("#games")!;
 const week = document.querySelector<HTMLSelectElement>("#week")!;
 const message = document.querySelector<HTMLElement>("#message")!;
@@ -37,14 +13,6 @@ const time = new Intl.DateTimeFormat("en-US", {
 	minute: "2-digit",
 	timeZoneName: "short",
 });
-
-async function scoreboard(key: string): Promise<Board> {
-	const response = await fetch(key ? `/api/games?week=${key}` : "/api/games");
-	if (!response.ok) {
-		throw new Error("Could not load games.");
-	}
-	return response.json();
-}
 
 function matchup(game: Game) {
 	const { state, shortDetail } = game.status.type;
@@ -135,7 +103,7 @@ async function load() {
 	message.textContent = "Loading games…";
 	games.replaceChildren();
 	try {
-		const board = await scoreboard(week.value);
+		const board = await provider.getScoreboard(week.value);
 		render(board.events);
 		if (week.value) {
 			return;
@@ -158,7 +126,7 @@ async function load() {
 		}
 		if (previous) {
 			try {
-				const past = await scoreboard(previous);
+				const past = await provider.getScoreboard(previous);
 				const ids = new Set(board.events.map((g) => g.id));
 				render([
 					...board.events,

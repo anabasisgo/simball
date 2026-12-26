@@ -1,11 +1,13 @@
 import { createStadiumAudio } from "./audio";
 import { subscribe } from "./browserStream";
+import { validId, type GameDetails } from "./data";
+import { getGame } from "./espn";
 import "@fontsource-variable/akt";
 
 import "./style.css";
-import { validId, type GameDetails } from "./data";
-import { getGame } from "./espn";
+import { playKey } from "./feed";
 import { createField } from "./field";
+import { loadRoster, preparePlays } from "./lineup";
 import { startReplay } from "./replay";
 import type { GameState, Play } from "./types";
 import { createReplayUI } from "./ui";
@@ -28,6 +30,9 @@ async function init() {
 				location.reload();
 			}
 		});
+		let roster: Awaited<ReturnType<typeof loadRoster>> = [];
+		let latest: Play[] = [];
+		let following = false;
 		let replay: Promise<ReturnType<typeof startReplay>> | undefined;
 
 		async function display(game: Pick<GameState, "boxscore">, plays: Play[], live = false) {
@@ -40,8 +45,11 @@ async function init() {
 				}
 				return;
 			}
+			latest = plays;
+			following = live;
+			const prepare = () => preparePlays(latest, [away, home], roster);
 			if (replay) {
-				(await replay)(plays, live);
+				(await replay)(prepare(), following);
 				return;
 			}
 			for (const team of [away, home]) {
@@ -52,8 +60,18 @@ async function init() {
 			ui.setTeam("away", away);
 			ui.setTeam("home", home);
 			replay = createField(ui.canvas, away, home).then((field) =>
-				startReplay(plays, field, ui, createStadiumAudio(home), live),
+				startReplay(prepare(), field, ui, createStadiumAudio(home), live),
 			);
+			void Promise.all([loadRoster(id!, away), loadRoster(id!, home)])
+				.then(async (groups) => {
+					roster = groups.flat();
+					if (roster.length) {
+						(await replay!)(prepare(), following);
+					}
+				})
+				.catch(() => {
+					/* Optional lineup data is unavailable. */
+				});
 			await replay;
 		}
 
@@ -92,6 +110,12 @@ async function init() {
 					throw Error("Game status is unavailable.");
 				}
 				game = details;
+				for (const p of details.plays ?? []) {
+					const key = playKey(p);
+					if (!plays.has(key)) {
+						plays.set(key, p);
+					}
+				}
 				if (game.status === "post") {
 					controller.abort();
 					await display(game, game.plays ?? []);
@@ -136,7 +160,7 @@ async function init() {
 				plays.delete(key);
 			}
 			for (const play of update.plays) {
-				plays.set(String(play.sequenceNumber), play);
+				plays.set(playKey(play), play);
 			}
 
 			final = update.final;

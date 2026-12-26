@@ -6,7 +6,7 @@ import { createFieldMarkings } from "./field-models";
 import { smooth } from "./math";
 import { createPlayer, loadPlayers } from "./players";
 import { createResetPath, sampleResetPath } from "./reset";
-import { playSituation, simulatePlay } from "./simulation";
+import { playTiming, playSituation, simulatePlay } from "./simulation";
 import { createConfetti, createStadium } from "./stadium";
 import type { Play, Team } from "./types";
 
@@ -231,12 +231,18 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 			const aerial = replaying && !reduced.matches;
 			const motion = reduced.matches ? 0 : smooth((progress - 0.06) / 0.92);
 			const follow = smooth((progress - 0.1) / 0.24);
+			const timing = playTiming(play);
 			const arc =
 				situation.pass || situation.kick
-					? Math.sin(Math.PI * smooth((progress - 0.23) / 0.58))
+					? Math.sin(
+							Math.PI *
+								smooth(
+									(progress - timing.release) / (timing.arrival - timing.release),
+								),
+						)
 					: 0;
 			const focus = new THREE.Vector3(situation.start - 1, 1, 0);
-			if (!situation.event) {
+			if (!situation.event || ball.visible) {
 				focus.lerp(
 					new THREE.Vector3(
 						ball.position.x,

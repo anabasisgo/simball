@@ -274,7 +274,7 @@ export function createStadiumAudio(home: Team) {
 					action();
 				}
 			};
-			if (!s.event && !s.kick) {
+			if (!s.event && (!s.kick || s.returning)) {
 				cue("defense", 0.012, () => {
 					if (crowdResponse(play, previous, home).defense) {
 						sound("cheer", 0.16, 0.93, 2.3);
@@ -287,7 +287,7 @@ export function createStadiumAudio(home: Team) {
 				}
 				cue("snap", timing.snap, () => sound("snap", 0.18));
 				cue("block", 0.29, () => sound("pad", 0.26));
-				if (s.pass && !s.incomplete) {
+				if ((s.pass || s.returning) && !s.incomplete) {
 					cue("catch", timing.arrival, () => sound("pad", 0.23, 1.16));
 				}
 				if (timing.contact !== null) {
@@ -295,7 +295,7 @@ export function createStadiumAudio(home: Team) {
 						sound("hit", 0.45, 0.91);
 						sound("grunt", 0.4, 2 - pitch, 0.76);
 					});
-					if (seed % 3 === 1) {
+					if (timing.helper) {
 						cue("pile", timing.contact + 0.21 / playDuration(play), () =>
 							sound("grunt", 0.26, 0.81, 0.58),
 						);
@@ -304,10 +304,14 @@ export function createStadiumAudio(home: Team) {
 				}
 				if (!s.incomplete && !s.sack) {
 					const stride = 0.29 / playDuration(play);
-					const step = Math.floor((progress - (s.pass ? timing.arrival : 0.28)) / stride);
+					const step = Math.floor(
+						(progress - (s.pass || s.returning ? timing.arrival : 0.28)) / stride,
+					);
 					if (step >= 0 && progress < (timing.contact ?? 0.91)) {
-						cue("step" + step, (s.pass ? timing.arrival : 0.28) + step * stride, () =>
-							sound("step", 0.095, step % 2 ? 1.06 : 0.94),
+						cue(
+							"step" + step,
+							(s.pass || s.returning ? timing.arrival : 0.28) + step * stride,
+							() => sound("step", 0.095, step % 2 ? 1.06 : 0.94),
 						);
 					}
 				}

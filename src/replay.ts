@@ -1,4 +1,5 @@
 import type { createStadiumAudio } from "./audio";
+import { playKey } from "./feed";
 import type { createField } from "./field";
 import { clamp } from "./math";
 import { playDuration, playTiming, playSituation } from "./simulation";
@@ -34,6 +35,7 @@ export function startReplay(
 	live = false,
 ) {
 	let index = live ? Math.max(0, plays.length - 3) : 0;
+	let active = plays[index];
 	let waiting = false;
 	let playing = false;
 	let elapsed = 0;
@@ -56,7 +58,7 @@ export function startReplay(
 		if (!playing && runoff > 0 && progress === 0) {
 			return;
 		}
-		const seconds = playClock(plays[index], plays[index + 1], replaying ? 1 : progress);
+		const seconds = playClock(active, plays[index + 1], replaying ? 1 : progress);
 		if (seconds === null) {
 			return;
 		}
@@ -77,23 +79,24 @@ export function startReplay(
 		if (nextIndex !== index) {
 			// Reset paths are sampled by elapsed time. Resume from the final pose
 			// of the original play, even if the viewer skips part of its replay.
-			field.beginTransition(replaying ? plays[index] : undefined, resetSeconds);
+			field.beginTransition(replaying ? active : undefined, resetSeconds);
 		}
 		const next = plays[nextIndex];
 		runoff = 0;
-		if (automatic && next.period?.number === plays[index].period?.number) {
+		if (automatic && next.period?.number === active.period?.number) {
 			const start = clockSeconds(next);
-			const end = playClock(plays[index], next, 1);
+			const end = playClock(active, next, 1);
 			if (start !== null && end !== null) {
 				runoff = Math.max(0, end - start);
 			}
 		}
 		setReplay(false);
 		index = nextIndex;
+		active = next;
 		elapsed = 0;
 		lastSecond = null;
-		ui.showPlay(plays[index], index, plays.length, scroll);
-		field.update(plays[index], 0);
+		ui.showPlay(active, index, plays.length, scroll);
+		field.update(active, 0);
 	}
 
 	function setPlaying(value: boolean) {
@@ -108,7 +111,7 @@ export function startReplay(
 			return;
 		}
 		setReplay(false);
-		elapsed = playDuration(plays[index]);
+		elapsed = playDuration(active);
 		waiting = live;
 		setPlaying(playing && live);
 	}
@@ -129,28 +132,29 @@ export function startReplay(
 				resetSeconds += deltaSeconds;
 			}
 			elapsed += deltaSeconds * (replaying ? 0.5 : 1);
-			if (elapsed >= playDuration(plays[index])) {
-				const play = plays[index];
+			if (elapsed >= playDuration(active)) {
+				const play = active;
 				if (slowEnabled && !replaying && !playSituation(play).event) {
+					active = plays[index];
 					setReplay(true);
-					elapsed = playDuration(play) - replaySeconds;
+					elapsed = playDuration(active) - replaySeconds;
 				} else {
 					advance();
 				}
 			}
 		}
 
-		const progress = clamp(elapsed / playDuration(plays[index]), 0, 1);
-		const remaining = playDuration(plays[index]) - elapsed;
+		const progress = clamp(elapsed / playDuration(active), 0, 1);
+		const remaining = playDuration(active) - elapsed;
 		field.update(
-			plays[index],
+			active,
 			progress,
 			replaying ? clamp(1 - remaining / replaySeconds, 0, 1) : null,
 			plays[index - 1],
 		);
 		updateClock(progress);
 		ui.showWalkSkip(field.isTransitioning());
-		audio.update(plays[index], progress, playing, field.isTransitioning(), plays[index - 1]);
+		audio.update(active, progress, playing, field.isTransitioning(), plays[index - 1]);
 		requestAnimationFrame(frame);
 	}
 
@@ -163,7 +167,7 @@ export function startReplay(
 				!live &&
 				!playing &&
 				index === plays.length - 1 &&
-				elapsed >= playDuration(plays[index])
+				elapsed >= playDuration(active)
 			) {
 				showPlay(0);
 			}
@@ -182,7 +186,7 @@ export function startReplay(
 			}
 			field.skipTransition();
 			runoff = 0;
-			field.update(plays[index], 0);
+			field.update(active, 0);
 			updateClock(0);
 			ui.showWalkSkip(false);
 			lastTime = performance.now();
@@ -200,17 +204,22 @@ export function startReplay(
 		if (!nextPlays.length) {
 			return;
 		}
-		const current = String(plays[index].sequenceNumber);
-		const selected = nextPlays.findIndex((p) => String(p.sequenceNumber) === current);
+		const current = playKey(active);
+		const selected = nextPlays.findIndex((p) => playKey(p) === current);
 		plays = nextPlays;
 		ui.setPlays(plays, showPlay);
 		if (selected < 0) {
 			showPlay(Math.min(index, plays.length - 1));
 		} else {
 			index = selected;
-			ui.showPlay(plays[index], index, plays.length, false);
+			const corrected = plays[index];
+			active =
+				elapsed === 0
+					? corrected
+					: { ...active, homeScore: corrected.homeScore, awayScore: corrected.awayScore };
+			ui.showPlay(corrected, index, plays.length, false);
 			lastSecond = null;
-			updateClock(elapsed / playDuration(plays[index]));
+			updateClock(elapsed / playDuration(active));
 		}
 	};
 }

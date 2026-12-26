@@ -1,4 +1,4 @@
-import { replayPlay } from "./feed";
+import { playKey, replayPlay } from "./feed";
 import type { GameState, Play, Team } from "./types";
 export interface GameDetails extends Pick<GameState, "boxscore"> {
 	status?: string;
@@ -74,7 +74,10 @@ export function normalizeBoard(board: Board, week?: string) {
 	};
 }
 export function normalizeGame(
-	game: Partial<GameState> & { plays?: Play[]; drives?: { previous?: { plays?: Play[] }[] } },
+	game: Partial<GameState> & {
+		plays?: Play[];
+		drives?: { current?: { plays?: Play[] }; previous?: { plays?: Play[] }[] };
+	},
 ): GameDetails {
 	const status = game.header?.competitions?.[0]?.status?.type?.state;
 	const teams = game.boxscore?.teams?.map(
@@ -86,13 +89,20 @@ export function normalizeGame(
 			team: Team;
 		}) => ({ homeAway, team: { id, abbreviation, color, displayName, location } }),
 	);
-	const plays =
-		status === "post"
-			? (
-					game.plays ??
-					game.drives?.previous?.flatMap((d: { plays?: Play[] }) => d.plays ?? [])
-				)?.map(replayPlay)
-			: undefined;
+	const unique = new Map<string, Play>();
+	for (const p of [
+		...(game.drives?.previous ?? []).flatMap((d) => d.plays ?? []),
+		...(game.plays ?? []),
+		...(game.drives?.current?.plays ?? []),
+	]) {
+		const key = playKey(p);
+		unique.set(key, { ...unique.get(key), ...p });
+	}
+	const plays = unique.size
+		? [...unique.values()]
+				.sort((a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber))
+				.map((p) => replayPlay(p, game.entities?.athletes))
+		: undefined;
 	return { status, boxscore: { teams }, plays };
 }
 export async function request<T>(url: string, signal?: AbortSignal): Promise<T> {

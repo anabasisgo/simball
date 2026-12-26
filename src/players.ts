@@ -14,6 +14,7 @@ export type PlayerPose =
 	| "tackle"
 	| "recover";
 export type Player = THREE.Group & {
+	identify: (jersey?: string, name?: string) => void;
 	fallAmount: number;
 	stanceAmount: number;
 	pose: (time: number, distance: number, speed: number, pose: PlayerPose, amount: number) => void;
@@ -139,8 +140,19 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 	ctx.font = "900 94px Impact, sans-serif";
 	ctx.textAlign = "center";
 	ctx.textBaseline = "middle";
-	ctx.fillText(String([72, 65, 68, 77, 79, 9, 28, 1, 85, 83, 81][index % 11]), 64, 70);
 	const map = new THREE.CanvasTexture(canvas);
+	let current = "";
+	player.identify = (jersey, name) => {
+		player.name = name ?? "";
+		const label = jersey ?? "";
+		if (current === label) {
+			return;
+		}
+		current = label;
+		ctx.clearRect(0, 0, 128, 128);
+		ctx.fillText(label, 64, 70);
+		map.needsUpdate = true;
+	};
 	map.colorSpace = THREE.SRGBColorSpace;
 	const number = new THREE.MeshStandardMaterial({
 		map,

@@ -174,22 +174,18 @@ export function createReplayUI() {
 		toggle.title = playing ? "Pause" : "Play";
 	}
 
-	function bindControls(
-		actions: {
-			previous: () => void;
-			next: () => void;
-			toggle: () => void;
-			select: (index: number) => void;
-			skipWalk: () => void;
-			reset: () => void;
-			slow: (enabled: boolean) => void;
-			wide: (value: boolean) => void;
-		},
-		live = false,
-	) {
-		slowReplay.checked = live;
+	function bindControls(actions: {
+		previous: () => void;
+		next: () => void;
+		toggle: () => void;
+		select: (index: number) => void;
+		skipWalk: () => void;
+		reset: () => void;
+		slow: (enabled: boolean) => void;
+		wide: (value: boolean) => void;
+	}) {
+		slowReplay.checked = true;
 		slowReplay.addEventListener("change", () => actions.slow(slowReplay.checked));
-		actions.slow(slowReplay.checked);
 		previous.addEventListener("click", actions.previous);
 		next.addEventListener("click", actions.next);
 		toggle.addEventListener("click", actions.toggle);

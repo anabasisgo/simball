@@ -65,9 +65,12 @@ test("walking back overlaps only active slow-motion time", (t) => {
 				actions = value;
 			},
 		},
-		{ update() {} },
+		{
+			update(_play, _progress, _running, transitioning) {
+				assert.equal(transitioning, walking);
+			},
+		},
 	);
-	actions.slow(true);
 	actions.toggle();
 	let now = performance.now();
 	function tick(n: number) {

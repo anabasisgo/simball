@@ -38,7 +38,7 @@ export function startReplay(
 	let playing = false;
 	let elapsed = 0;
 	const replaySeconds = 2.6;
-	let slowEnabled = false;
+	let slowEnabled = true;
 	let replaying = false;
 	let resetSeconds = 0;
 	function setReplay(active: boolean) {
@@ -150,55 +150,46 @@ export function startReplay(
 		);
 		updateClock(progress);
 		ui.showWalkSkip(field.isTransitioning());
-		audio.update(
-			plays[index],
-			progress,
-			playing,
-			field.isTransitioning() || replaying,
-			plays[index - 1],
-		);
+		audio.update(plays[index], progress, playing, field.isTransitioning(), plays[index - 1]);
 		requestAnimationFrame(frame);
 	}
 
 	ui.setPlays(plays, showPlay);
-	ui.bindControls(
-		{
-			previous: () => showPlay(index - 1),
-			next: () => showPlay(index + 1),
-			toggle: () => {
-				if (
-					!live &&
-					!playing &&
-					index === plays.length - 1 &&
-					elapsed >= playDuration(plays[index])
-				) {
-					showPlay(0);
-				}
-				setPlaying(!playing);
-			},
-			select: showPlay,
-			slow: (enabled) => {
-				slowEnabled = enabled;
-				if (!enabled && replaying) {
-					advance();
-				}
-			},
-			skipWalk() {
-				if (!field.isTransitioning()) {
-					return;
-				}
-				field.skipTransition();
-				runoff = 0;
-				field.update(plays[index], 0);
-				updateClock(0);
-				ui.showWalkSkip(false);
-				lastTime = performance.now();
-			},
-			reset: field.reset,
-			wide: field.setWide,
+	ui.bindControls({
+		previous: () => showPlay(index - 1),
+		next: () => showPlay(index + 1),
+		toggle: () => {
+			if (
+				!live &&
+				!playing &&
+				index === plays.length - 1 &&
+				elapsed >= playDuration(plays[index])
+			) {
+				showPlay(0);
+			}
+			setPlaying(!playing);
 		},
-		live,
-	);
+		select: showPlay,
+		slow: (enabled) => {
+			slowEnabled = enabled;
+			if (!enabled && replaying) {
+				advance();
+			}
+		},
+		skipWalk() {
+			if (!field.isTransitioning()) {
+				return;
+			}
+			field.skipTransition();
+			runoff = 0;
+			field.update(plays[index], 0);
+			updateClock(0);
+			ui.showWalkSkip(false);
+			lastTime = performance.now();
+		},
+		reset: field.reset,
+		wide: field.setWide,
+	});
 	setPlaying(live);
 	showPlay(index, live);
 	ui.ready();

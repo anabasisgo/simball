@@ -146,6 +146,7 @@ export function startReplay(
 			plays[index],
 			progress,
 			replaying ? clamp(1 - remaining / replaySeconds, 0, 1) : null,
+			plays[index - 1],
 		);
 		updateClock(progress);
 		ui.showWalkSkip(field.isTransitioning());

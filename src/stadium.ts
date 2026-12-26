@@ -153,3 +153,48 @@ export function createStadium() {
 	}
 	return group;
 }
+
+// Launch paper strips from the same stepped rows as the spectators.
+export function createConfetti(scene: THREE.Scene, homeColor: string) {
+	const paper = new THREE.InstancedMesh(
+		new THREE.PlaneGeometry(0.32, 0.15),
+		new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }),
+		1800,
+	);
+	paper.frustumCulled = false;
+	scene.add(paper);
+	const colors = [homeColor, "#ffffff", "#ffc637"].map((hex) => new THREE.Color(hex));
+	const strips = Array.from({ length: paper.count }, (_, i) => {
+		paper.setColorAt(i, colors[i % 3]);
+		const row = Math.floor(Math.random() * 12);
+		return {
+			x: Math.random() * 142 - 21,
+			y: 2 + row * 0.85,
+			z: (i % 2 ? 1 : -1) * (40 + row * 1.6),
+			delay: Math.random() * 0.36,
+			speed: 6 + Math.random() * 5,
+			spin: Math.random() * 12 + 6,
+		};
+	});
+	const dummy = new THREE.Object3D();
+	return (seconds: number) => {
+		paper.visible = seconds > 0 && seconds < 2.7;
+		if (!paper.visible) {
+			return;
+		}
+		strips.forEach(({ x, y, z, delay, speed, spin }, i) => {
+			const t = seconds - delay;
+			const height = t * (speed - 4.9 * t);
+			dummy.scale.setScalar(height > 0 ? 1 : 0);
+			dummy.position.set(
+				x + 1.5 * t + Math.sin(t * spin * 0.4),
+				y + height,
+				z + Math.sin(t * spin * 0.25),
+			);
+			dummy.rotation.set(t * spin, i + t * 4, t * 6);
+			dummy.updateMatrix();
+			paper.setMatrixAt(i, dummy.matrix);
+		});
+		paper.instanceMatrix.needsUpdate = true;
+	};
+}

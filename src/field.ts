@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
+import { crowdResponse } from "./crowd";
 import { createFieldMarkings } from "./field-models";
 import { smooth } from "./math";
 import { createPlayer, loadPlayers } from "./players";
 import { createResetPath, sampleResetPath } from "./reset";
 import { playSituation, simulatePlay } from "./simulation";
-import { createStadium } from "./stadium";
+import { createConfetti, createStadium } from "./stadium";
 import type { Play, Team } from "./types";
 
 type Transition = {
@@ -67,6 +68,8 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 	const fill = new THREE.DirectionalLight(0xc6dcff, 0.5);
 	fill.position.set(60, 20, 40);
 	scene.add(fill, createStadium());
+	const confetti = createConfetti(scene, `#${home.color || "169cda"}`);
+	let celebration = 0;
 	scene.add(sun);
 
 	const { group, lineOfScrimmage, gainLine } = createFieldMarkings(away, home);
@@ -136,7 +139,12 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 	const previousBall = new THREE.Vector3();
 	const velocity = new THREE.Vector3();
 	let previousPlay: Play["sequenceNumber"] | undefined;
-	function update(play: Play, progress: number, replayProgress: number | null = null) {
+	function update(
+		play: Play,
+		progress: number,
+		replayProgress: number | null = null,
+		previous?: Play,
+	) {
 		simulatePlay(play, progress, models, away);
 		const previousFrame = transition;
 		if (previousFrame) {
@@ -194,6 +202,18 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		const now = performance.now();
 		const cameraDelta = Math.min((now - lastCameraTime) / 1000, 0.1);
 		lastCameraTime = now;
+		const touchdown =
+			!reduced.matches &&
+			situation.scoring &&
+			crowdResponse(play, previous, home).reaction === "score";
+		if (touchdown && progress > 0.86) {
+			celebration = (progress - 0.86) * 7;
+		} else if (transition && celebration > 0) {
+			celebration += cameraDelta;
+		} else {
+			celebration = 0;
+		}
+		confetti(celebration);
 		const replaying = replayProgress !== null;
 		const cut = lastReplay !== replaying;
 		const changed = previousPlay !== play.sequenceNumber;
@@ -241,6 +261,11 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 				height,
 				Math.cos(azimuth) * radius,
 			);
+			if (touchdown && !wide) {
+				const reveal = smooth((progress - 0.71) / 0.23);
+				offset.y -= reveal * 5;
+				focus.y += reveal * 1.5;
+			}
 			if (wide) {
 				focus.set(50, 0.5, 0);
 				// Fit both end zones and sidelines with a small margin at an 8° tilt.

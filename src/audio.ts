@@ -3,7 +3,19 @@ import { createIcon } from "./icons";
 import { playSituation, playTiming, playDuration } from "./simulation";
 import type { Play, Team } from "./types";
 
-const sounds = ["crowd", "cheer", "boo", "grunt", "step", "pad", "ground", "snap", "hit"] as const;
+const sounds = [
+	"crowd",
+	"cheer",
+	"clap",
+	"boo",
+	"aww",
+	"grunt",
+	"step",
+	"pad",
+	"ground",
+	"snap",
+	"hit",
+] as const;
 type Sound = (typeof sounds)[number];
 
 export function createStadiumAudio(home: Team) {
@@ -13,6 +25,8 @@ export function createStadiumAudio(home: Team) {
 	let context: AudioContext | undefined;
 	let master: GainNode;
 	let field: BiquadFilterNode;
+	let impacts: DynamicsCompressorNode;
+	let crowd: BiquadFilterNode;
 	let enabled = false;
 	let playing = false;
 	let bed: AudioBufferSourceNode | undefined;
@@ -61,6 +75,9 @@ export function createStadiumAudio(home: Team) {
 		}
 	}
 	function sound(name: Sound, gain: number, rate = 1, duration?: number) {
+		if (name === "cheer") {
+			gain *= 1.3;
+		}
 		if (!enabled || !playing || document.hidden || !context || context.state !== "running") {
 			return;
 		}
@@ -85,9 +102,11 @@ export function createStadiumAudio(home: Team) {
 			level.gain.setValueAtTime(gain, now + Math.max(duration * 0.5, duration - tail));
 			level.gain.linearRampToValueAtTime(0, now + duration);
 		}
-		const audience = source.loop || name === "cheer" || name === "boo";
-		source.connect(level).connect(audience ? master : field);
-		if (name === "cheer" || name === "boo") {
+		const reaction = name === "cheer" || name === "boo" || name === "aww" || name === "clap";
+		const audience = source.loop || reaction;
+		const contact = name === "step" || name === "pad" || name === "hit" || name === "ground";
+		source.connect(level).connect(audience ? crowd : contact ? impacts : field);
+		if (reaction) {
 			reactions.add(source);
 		}
 		source.onended = () => {
@@ -121,16 +140,31 @@ export function createStadiumAudio(home: Team) {
 			if (!master) {
 				master = context.createGain();
 				master.gain.value = Number(volume.value) / 100;
-				const compressor = context.createDynamicsCompressor();
-				compressor.threshold.value = -16;
-				compressor.ratio.value = 3;
-				compressor.release.value = 0.35;
-				master.connect(compressor).connect(context.destination);
+				// Round only the highest peaks without turning down subsequent crowd samples.
+				const peaks = context.createWaveShaper();
+				peaks.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+					const x = i / 2048 - 1;
+					const excess = Math.abs(x) - 0.8;
+					return excess <= 0 ? x : Math.sign(x) * (0.8 + 0.18 * Math.tanh(excess / 0.18));
+				});
+				master.connect(peaks).connect(context.destination);
+				crowd = context.createBiquadFilter();
+				crowd.type = "lowpass";
+				crowd.frequency.value = 2400;
+				crowd.Q.value = -3;
+				crowd.connect(master);
 				// Roll off close-mic transients and give field effects a shared stadium reflection.
 				field = context.createBiquadFilter();
 				field.frequency.value = 4800;
 				field.Q.value = -3;
 				field.connect(master);
+				impacts = context.createDynamicsCompressor();
+				impacts.threshold.value = -14;
+				impacts.knee.value = 6;
+				impacts.ratio.value = 4;
+				impacts.attack.value = 0.003;
+				impacts.release.value = 0.08;
+				impacts.connect(field);
 				for (const [seconds, amount] of [
 					[0.046, 0.16],
 					[0.093, 0.085],
@@ -166,11 +200,13 @@ export function createStadiumAudio(home: Team) {
 						for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
 							const input = decoded.getChannelData(channel),
 								output = loop.getChannelData(channel);
-							for (let i = 0; i < length; i++) {
-								const blend = Math.max(0, (i - (length - fade)) / fade);
-								output[i] =
-									input[i + fade] * (1 - blend) +
-									(input[i - (length - fade)] || 0) * blend;
+							output.set(input.subarray(fade));
+							// Equal-power crossfade keeps the crowd level steady at the loop boundary.
+							for (let i = 0; i < fade; i++) {
+								const angle = ((i / fade) * Math.PI) / 2;
+								const tail = length - fade + i;
+								output[tail] =
+									output[tail] * Math.cos(angle) + input[i] * Math.sin(angle);
 							}
 						}
 						decoded = loop;
@@ -212,8 +248,9 @@ export function createStadiumAudio(home: Team) {
 			if (selected !== play.sequenceNumber || progress < last) {
 				stop(0.18, true);
 				fired.clear();
+				// A replay rewinds only the finish. Skip cues before the cut, such as the snap.
+				last = selected === play.sequenceNumber ? progress - Number.EPSILON : 0;
 				selected = play.sequenceNumber;
-				last = 0;
 			}
 			playing = running;
 			if (!running || document.hidden) {
@@ -243,32 +280,52 @@ export function createStadiumAudio(home: Team) {
 						sound("cheer", 0.16, 0.93, 2.3);
 					}
 				});
+				const seed = Number(play.sequenceNumber) || 0;
+				const pitch = 0.86 + (seed % 7) * 0.045;
+				if (seed % 2) {
+					cue("strain", 0.27, () => sound("grunt", 0.25, pitch, 0.55));
+				}
 				cue("snap", timing.snap, () => sound("snap", 0.18));
-				cue("block", 0.29, () => sound("pad", 0.22));
+				cue("block", 0.29, () => sound("pad", 0.26));
 				if (s.pass && !s.incomplete) {
-					cue("catch", timing.arrival, () => sound("pad", 0.2, 1.16));
+					cue("catch", timing.arrival, () => sound("pad", 0.23, 1.16));
 				}
 				if (timing.contact !== null) {
 					cue("tackle", timing.contact, () => {
-						sound("hit", 0.44, 0.91);
-						sound("grunt", 0.14, 0.95);
+						sound("hit", 0.45, 0.91);
+						sound("grunt", 0.4, 2 - pitch, 0.76);
 					});
-					cue("land", timing.ground, () => sound("ground", 0.46));
+					if (seed % 3 === 1) {
+						cue("pile", timing.contact + 0.21 / playDuration(play), () =>
+							sound("grunt", 0.26, 0.81, 0.58),
+						);
+					}
+					cue("land", timing.ground, () => sound("ground", 0.39));
 				}
 				if (!s.incomplete && !s.sack) {
 					const stride = 0.29 / playDuration(play);
 					const step = Math.floor((progress - (s.pass ? timing.arrival : 0.28)) / stride);
 					if (step >= 0 && progress < (timing.contact ?? 0.91)) {
 						cue("step" + step, (s.pass ? timing.arrival : 0.28) + step * stride, () =>
-							sound("step", 0.065, step % 2 ? 1.06 : 0.94),
+							sound("step", 0.095, step % 2 ? 1.06 : 0.94),
 						);
 					}
 				}
 			}
 			if (!s.event) {
 				cue("reaction", s.incomplete ? timing.arrival : (timing.contact ?? 0.8), () => {
-					const { reaction } = crowdResponse(play, previous, home);
-					if (reaction === "boo") {
+					const response = crowdResponse(play, previous, home);
+					const { reaction } = response;
+					sound(
+						"clap",
+						reaction === "score" ? 0.32 : reaction === "boo" ? 0.08 : 0.17,
+						0.94 + (Number(play.sequenceNumber) % 5 || 0) * 0.03,
+					);
+					if (reaction === "incomplete") {
+						sound("aww", response.aww, 0.96);
+						sound("cheer", response.cheer, 1.04, 2.1);
+					} else if (reaction === "boo") {
+						sound("cheer", 0.07, 1.06, 2);
 						sound("boo", 0.14, 1, 2.8);
 					} else if (reaction === "score") {
 						sound("cheer", 0.52, 1, 6);
@@ -276,6 +333,8 @@ export function createStadiumAudio(home: Team) {
 						sound("cheer", 0.38, 1, 4);
 					} else if (reaction === "cheer") {
 						sound("cheer", 0.23, 1.04, 3);
+					} else {
+						sound("cheer", 0.13, 1, 2.2);
 					}
 				});
 			}

@@ -13,6 +13,11 @@ export function crowdResponse(play: Play, previous: Play | undefined, home: Team
 	if (homePoints > 0 || awayPoints > 0) {
 		return { defense, reaction: homePoints > 0 ? "score" : "boo" } as const;
 	}
+	if (s.incomplete) {
+		const aww = id == null ? 0.22 : homeBall ? 0.36 : 0.11;
+		const cheer = id == null ? 0.22 : homeBall ? 0.09 : 0.32;
+		return { defense, reaction: "incomplete", aww, cheer } as const;
+	}
 	if (id == null || s.event) {
 		return { defense, reaction: null };
 	}
@@ -23,7 +28,7 @@ export function crowdResponse(play: Play, previous: Play | undefined, home: Team
 			reaction: homeBall !== (turnover || kind.includes("safety")) ? "score" : "boo",
 		} as const;
 	}
-	const stopped = s.incomplete || s.sack || s.end < s.start || /missed/.test(kind);
+	const stopped = s.sack || s.end < s.start || /missed/.test(kind);
 	const gain = s.end - s.start;
 	const big = turnover || (!s.kick && gain > 18);
 	const goodForHome = homeBall !== (stopped || turnover);

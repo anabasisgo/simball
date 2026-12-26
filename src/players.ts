@@ -38,6 +38,7 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 			node.receiveShadow = true;
 			const recolor = (original: THREE.Material) => {
 				const material = (original as THREE.MeshStandardMaterial).clone();
+				material.flatShading = true;
 				material.metalness = 0;
 				material.roughness = 0.88;
 				if (material.name === "Shirt") {
@@ -65,11 +66,13 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 	model.updateMatrixWorld(true);
 	const jersey = new THREE.MeshStandardMaterial({
 		color: home ? color : "#f0efdf",
+		flatShading: true,
 		roughness: 0.9,
 	});
 	const shell = new THREE.MeshStandardMaterial({
 		color: color,
-		roughness: 0.35,
+		flatShading: true,
+		roughness: 0.45,
 		metalness: 0.16,
 	});
 	const dark = new THREE.MeshStandardMaterial({ color: "#20272b", roughness: 0.65 });
@@ -88,7 +91,7 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 		return mesh;
 	}
 	// Equipment is built in the source model's units, then attached to the rig.
-	const helmet = equipment(new THREE.SphereGeometry(0.59, 24, 16), shell, [0, 4.5, 0.04], "Head");
+	const helmet = equipment(new THREE.SphereGeometry(0.59, 10, 7), shell, [0, 4.5, 0.04], "Head");
 	helmet.scale.multiply(new THREE.Vector3(0.9, 1, 1.08));
 	equipment(new THREE.BoxGeometry(0.76, 0.31, 0.12), dark, [0, 4.36, 0.59], "Head");
 	for (const y of [4.12, 4.27]) {
@@ -101,12 +104,12 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 	equipment(new THREE.BoxGeometry(0.12, 0.09, 0.98), white, [0, 5.04, 0.02], "Head");
 	for (const x of [-0.53, 0.53]) {
 		const pad = equipment(
-			new THREE.SphereGeometry(0.45, 16, 10),
+			new THREE.SphereGeometry(0.45, 8, 5),
 			jersey,
 			[x, 3.78, 0.08],
 			"Torso",
 		);
-		pad.scale.multiply(new THREE.Vector3(1.05, 0.75, 1.12));
+		pad.scale.multiply(new THREE.Vector3(1.24, 0.88, 1.14));
 	}
 	const chest = equipment(new THREE.SphereGeometry(0.7, 8, 6), jersey, [0, 3.48, 0.08], "Torso");
 	chest.scale.multiply(new THREE.Vector3(1, 0.85, 0.65));
@@ -189,11 +192,12 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 		idle.setEffectiveWeight(1 - moving);
 		walk.setEffectiveWeight(moving * (1 - running));
 		run.setEffectiveWeight(moving * running);
+		// Hold each stride pose for a few frames while the feet travel downfield.
+		const phase = index * 0.13;
 		walk.time =
-			((distance / 1.1) * walk.getClip().duration + index * 0.09) % walk.getClip().duration;
-		idle.time = (time * 5.5 + index * 0.3) % idle.getClip().duration;
-		run.time =
-			((distance / 3.4) * run.getClip().duration + index * 0.09) % run.getClip().duration;
+			((Math.floor((distance / 1.1 + phase) * 10) % 10) / 10) * walk.getClip().duration;
+		idle.time = (Math.floor(time * 66 + index * 4) / 12) % idle.getClip().duration;
+		run.time = ((Math.floor((distance / 3.4 + phase) * 8) % 8) / 8) * run.getClip().duration;
 		mixer.update(0);
 		player.stanceAmount = pose === "stance" ? amount : 0;
 		const crouch = pose === "stance" ? amount : pose === "block" ? 0.55 : 0;
@@ -201,7 +205,7 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 		bones.Torso.rotateX(crouch * 0.58 + lean);
 		bones.Head.rotateX(-lean * 0.65 - crouch * 0.28);
 		if (pose === "block") {
-			bones.Torso.rotateY(Math.sin(time * 29 + index) * 0.12);
+			bones.Torso.rotateY(Math.sin(Math.floor(time * 44) * 0.8 + index) * 0.24);
 		}
 		if (pose === "wrap") {
 			bones.Torso.rotateX(0.42 * (1 - fallen));
@@ -238,7 +242,10 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 			bones.Torso.rotateY(-0.3 * amount);
 		}
 		player.fallAmount = fallen;
-		const angle = fallen * Math.PI * 0.48;
+		const impact = pose === "wrap" || pose === "tackle" ? Math.sin(fallen * Math.PI) : 0;
+		bones.LowerLegR.rotateX(impact * 1.15);
+		model.rotation.z = impact * (pose === "wrap" ? -0.58 : 0.43);
+		const angle = fallen * Math.PI * 0.48 + impact * 0.44;
 		model.rotation.x = angle;
 		// Rotate around the hips, then place the actual skinned body on the turf.
 		model.position.set(0, 1.05 * (1 - Math.cos(angle)) - fallen * 0.7, -1.05 * Math.sin(angle));
@@ -248,7 +255,7 @@ export function createPlayer(asset: GLTF, color: string, index: number, home: bo
 			player.updateWorldMatrix(true, false);
 			model.updateMatrixWorld(true);
 			groundBounds.setFromObject(model, true);
-			model.position.y += 0.055 - groundBounds.min.y;
+			model.position.y += 0.055 + impact * 0.28 - groundBounds.min.y;
 			model.updateMatrixWorld(true);
 		}
 	};

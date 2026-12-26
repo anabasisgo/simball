@@ -23,8 +23,8 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 	let cameraReady = false;
 	let wide = false;
 	let lastCameraTime = performance.now();
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-	renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+	const renderer = new THREE.WebGLRenderer({ canvas });
+	canvas.style.imageRendering = "pixelated";
 	renderer.setClearColor(0x9dafb4);
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -125,7 +125,8 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		if (!w || !h) {
 			return;
 		}
-		renderer.setSize(w, h, false);
+		const scale = Math.min(devicePixelRatio, 960 / w, 540 / h);
+		renderer.setSize(w * scale, h * scale, false);
 		camera.aspect = w / h;
 		camera.updateProjectionMatrix();
 	}

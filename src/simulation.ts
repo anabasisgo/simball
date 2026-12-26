@@ -110,6 +110,8 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 	const side = seed % 2 ? -1 : 1;
 	const carrierIndex = s.sack ? 5 : s.pass ? (side < 0 ? 7 : 8) : 6;
 	const tackler = s.pass ? (side < 0 ? 8 : 9) : 7;
+	// Occasionally send a second defender sliding across the pile.
+	const helper = timing.contact !== null && seed % 3 === 1 ? 6 : -1;
 	const carrierZ = s.sack ? 0 : s.pass ? side * (13 + (seed % 5)) : side * (3 + (seed % 4));
 	const travel = (time: number) => {
 		const u = clamp(
@@ -198,6 +200,15 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 			const target = carrier(Math.min(1, time + 0.13));
 			const pursuit = smooth((time - 0.25 - (i === 7 ? 0 : 0.035)) / 0.62);
 
+			if (i === helper) {
+				const dive = smooth(((time - hit) * duration - 0.21) / 0.52);
+				return curve(
+					from,
+					{ x: mix(from.x, target.x, 0.65), z: z * 0.7 + carrierZ * 0.3 },
+					{ x: target.x + 1.65 - dive * 2.05, z: target.z - side * (1.35 - dive * 0.68) },
+					pursuit,
+				);
+			}
 			const gap = 1.4 + (i % 3) * 1.2;
 			return curve(
 				from,
@@ -295,11 +306,14 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 
 			if (
 				timing.contact !== null &&
-				((!defending && i === carrierIndex) || (defending && i === tackler)) &&
+				((!defending && i === carrierIndex) ||
+					(defending && (i === tackler || i === helper))) &&
 				t >= hit
 			) {
 				pose = defending ? "wrap" : "tackle";
-				amount = fall;
+				amount =
+					defending && i === helper ? smooth(((t - hit) * duration - 0.21) / 0.52) : fall;
+				amount = Math.round(amount * 8) / 8;
 				const aim = defending ? -Math.PI / 2 : Math.PI / 2;
 				const turn = aim - player.rotation.y;
 				player.rotation.y +=

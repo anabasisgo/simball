@@ -19,7 +19,7 @@ Open the URL Vite prints, usually [localhost:5173/simball/](http://localhost:517
 
 ## Deploy
 
-Run [Deploy static simball](.github/workflows/pages.yml) manually in GitHub Actions to publish to GitHub Pages.
+Pushes to `main` deploy to GitHub Pages automatically. You can also run [Deploy static simball](.github/workflows/pages.yml) manually in GitHub Actions.
 
 For another static host, run `pnpm build` and publish `dist/`. If the site lives somewhere other than `/simball/`, change `base` in [vite.config.ts](vite.config.ts) before building.
 

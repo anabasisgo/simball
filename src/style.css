@@ -649,7 +649,7 @@ input:disabled {
 
 .replay:fullscreen {
 	display: grid;
-	grid-template-columns: 44px 40px minmax(0, 1fr) auto;
+	grid-template-columns: 44px 40px minmax(0, 1fr) auto 44px;
 	grid-template-rows: auto minmax(0, 1fr) 44px;
 	align-items: center;
 	background: #17283a;
@@ -674,13 +674,14 @@ input:disabled {
 	.play-detail,
 	.field-wrap > :not(canvas),
 	.field-tools > span,
-	.camera-actions > :not(select),
+	.camera-actions > :not(select, #camera-reset),
 	.audio-controls > :not(button),
 	.controls > :not(#toggle),
 	.seek > :not(input) {
 		display: none;
 	}
 	#toggle,
+	#camera-reset,
 	#sound-toggle {
 		grid-row: 3;
 		min-width: 0;
@@ -705,9 +706,12 @@ input:disabled {
 		margin-inline: 10px;
 		accent-color: #f2b544;
 	}
+	#camera-reset {
+		grid-column: 5;
+	}
 	#camera-view {
 		grid-area: 3 / 4;
-		margin-right: 8px;
+		margin-right: 0;
 		color-scheme: dark;
 		background: #17283a;
 		border-color: #53677a;

@@ -25,6 +25,9 @@ export function createReplayUI() {
 	const skipWalk = element("skip-walk", "button");
 	const badge = element("replay-badge", "output");
 	const canvas = element("field", "canvas");
+	const replay = element("replay", "main");
+	const fullscreen = element("fullscreen", "button");
+	fullscreen.prepend(createIcon("fullscreen"));
 	const reset = element("camera-reset", "button");
 	const scrub = element("scrub", "input");
 	const previous = element("prev", "button");
@@ -184,6 +187,31 @@ export function createReplayUI() {
 		slow: (enabled: boolean) => void;
 		wide: (value: boolean) => void;
 	}) {
+		fullscreen.disabled = !document.fullscreenEnabled;
+		fullscreen.addEventListener("click", async () => {
+			try {
+				await replay.requestFullscreen();
+				if (toggle.getAttribute("aria-pressed") !== "true") {
+					actions.toggle();
+				}
+			} catch {
+				fullscreen.textContent = "Fullscreen unavailable";
+			}
+		});
+		document.addEventListener("keydown", (event) => {
+			if (document.fullscreenElement !== replay || event.code !== "Space") {
+				return;
+			}
+			event.preventDefault();
+			if (!event.repeat) {
+				actions.toggle();
+			}
+		});
+		canvas.addEventListener("dblclick", () => {
+			if (document.fullscreenElement === replay) {
+				void document.exitFullscreen();
+			}
+		});
 		slowReplay.checked = true;
 		slowReplay.addEventListener("change", () => actions.slow(slowReplay.checked));
 		previous.addEventListener("click", actions.previous);

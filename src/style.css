@@ -584,3 +584,17 @@ input:disabled {
 @media(max-width:540px){
  .slow-option { flex-basis:100%;order:1;min-height:32px }
 }
+
+.replay:fullscreen {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	background: #17283a;
+}
+.replay:fullscreen > :not(.scoreboard, .field-wrap),
+.replay:fullscreen .field-wrap > :not(canvas) {
+	display: none;
+}
+.replay:fullscreen .field-wrap {
+	height: 100%;
+	border: 0;
+}

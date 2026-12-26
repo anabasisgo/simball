@@ -199,7 +199,11 @@ export function createReplayUI() {
 			}
 		});
 		document.addEventListener("keydown", (event) => {
-			if (document.fullscreenElement !== replay || event.code !== "Space") {
+			if (
+				document.fullscreenElement !== replay ||
+				event.code !== "Space" ||
+				(event.target instanceof Element && event.target.matches("button,select,input"))
+			) {
 				return;
 			}
 			event.preventDefault();

@@ -649,14 +649,69 @@ input:disabled {
 
 .replay:fullscreen {
 	display: grid;
-	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-columns: 44px 40px minmax(0, 1fr) auto;
+	grid-template-rows: auto minmax(0, 1fr) 44px;
+	align-items: center;
 	background: #17283a;
-}
-.replay:fullscreen > :not(.scoreboard, .field-wrap),
-.replay:fullscreen .field-wrap > :not(canvas) {
-	display: none;
-}
-.replay:fullscreen .field-wrap {
-	height: 100%;
-	border: 0;
+	color: white;
+
+	.scoreboard,
+	.field-wrap {
+		grid-column: 1 / -1;
+	}
+	.field-wrap {
+		height: 100%;
+		border: 0;
+	}
+	.field-tools,
+	.camera-actions,
+	.audio-controls,
+	.playbar,
+	.controls,
+	.seek {
+		display: contents;
+	}
+	.play-detail,
+	.field-wrap > :not(canvas),
+	.field-tools > span,
+	.camera-actions > :not(select),
+	.audio-controls > :not(button),
+	.controls > :not(#toggle),
+	.seek > :not(input) {
+		display: none;
+	}
+	#toggle,
+	#sound-toggle {
+		grid-row: 3;
+		min-width: 0;
+		padding: 0;
+		gap: 0;
+		font-size: 0;
+		color: white;
+		background: transparent;
+		border: none;
+		&:hover {
+			color: #f2b544;
+		}
+	}
+	#toggle {
+		grid-column: 1;
+	}
+	#sound-toggle {
+		grid-column: 2;
+	}
+	#scrub {
+		grid-area: 3 / 3;
+		margin-inline: 10px;
+		accent-color: #f2b544;
+	}
+	#camera-view {
+		grid-area: 3 / 4;
+		margin-right: 8px;
+		color-scheme: dark;
+		background: #17283a;
+		border-color: #53677a;
+		color: white;
+		font-size: 13px;
+	}
 }

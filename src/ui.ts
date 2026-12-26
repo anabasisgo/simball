@@ -46,6 +46,7 @@ export function createReplayUI() {
 	const playbackState = element("playback-state", "output");
 	const playTitle = element("play-title", "h1");
 	const description = element("description", "p");
+	const scoreDown = element("score-down", "small");
 	const down = element("down", "strong");
 	const position = element("position", "strong");
 	const counter = element("counter", "output");
@@ -129,9 +130,13 @@ export function createReplayUI() {
 		scrub.setAttribute("aria-valuetext", `Play ${index + 1} of ${total}`);
 		playTitle.textContent = play.shortText || play.type?.text || "Game event";
 		description.textContent = play.text || "No description for this play.";
-		down.textContent =
-			play.start?.shortDownDistanceText ||
-			(play.start?.down ? `${play.start.down} & ${play.start.distance ?? "—"}` : "—");
+		const start = play.start;
+		const ordinal = ["", "1st", "2nd", "3rd", "4th"][start?.down ?? 0];
+		const situation =
+			start?.shortDownDistanceText ||
+			(ordinal ? `${ordinal} & ${start?.distance ?? "—"}` : "");
+		scoreDown.textContent = situation;
+		down.textContent = situation || "—";
 		position.textContent = play.start?.possessionText || "—";
 		previous.disabled = index === 0;
 		next.disabled = index === total - 1;

@@ -544,6 +544,7 @@ input:disabled {
 }
 .game-clock {display:grid;align-content:center;border:0}
 .game-clock small {color:#f2b544;font-weight:700}
+#score-down {color:white;white-space:nowrap;min-height:1.2em}
 .timeline button {border-left:4px solid var(--team,#aab8bf)}
 .timeline .scoring b {text-decoration:underline 3px #f2b544;text-underline-offset:3px}
 @media(max-width:540px){.team-name > :last-child{display:none}.team-abbr{font-size:16px}.score{font-size:24px}}

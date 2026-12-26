@@ -342,7 +342,7 @@ input:disabled {
 }
 .timeline button[aria-current="true"] {
 	border-left-color: var(--team, var(--action));
- background:color-mix(in srgb,var(--team,var(--action)) 12%,white);
+	background: color-mix(in srgb, var(--team, var(--action)) 12%, white);
 }
 .timeline-index,
 .timeline time {
@@ -522,67 +522,129 @@ input:disabled {
 
 /* Broadcast strip */
 .scoreboard {
- background:#17283a;
- color:white;
- padding:0;
- gap:0;
- align-items:stretch;
+	background: #17283a;
+	color: white;
+	padding: 0;
+	gap: 0;
+	align-items: stretch;
 }
 .team {
- background:color-mix(in srgb,var(--team,#17283a) 45%,#071425);
- padding:10px clamp(6px,1.3vw,22px);
- gap:4px;
- border-bottom:4px solid var(--team,transparent);
+	background: color-mix(in srgb, var(--team, #17283a) 45%, #071425);
+	padding: 10px clamp(6px, 1.3vw, 22px);
+	gap: 4px;
+	border-bottom: 4px solid var(--team, transparent);
 }
-.team:last-child { flex-direction:row-reverse; text-align:right }
-.team-name,.team-side { color:inherit }
-.team-abbr,.score,.team-name { text-shadow:0 1px 3px #0009 }
-.team.possession {border-bottom-color:#f2b544}
+.team:last-child {
+	flex-direction: row-reverse;
+	text-align: right;
+}
+.team-name,
+.team-side {
+	color: inherit;
+}
+.team-abbr,
+.score,
+.team-name {
+	text-shadow: 0 1px 3px #0009;
+}
+.team.possession {
+	border-bottom-color: #f2b544;
+}
 .possession .team-abbr::after {
- content:"";display:inline-block;width:0.54em;height:0.34em;background:#f2b544;
- border-radius:70% 15%;margin-left:5px;vertical-align:middle;
+	content: "";
+	display: inline-block;
+	width: 0.54em;
+	height: 0.34em;
+	background: #f2b544;
+	border-radius: 70% 15%;
+	margin-left: 5px;
+	vertical-align: middle;
 }
-.game-clock {display:grid;align-content:center;border:0}
-.game-clock small {color:#f2b544;font-weight:700}
-#score-down {color:white;white-space:nowrap;min-height:1.2em}
-.timeline button {border-left:4px solid var(--team,#aab8bf)}
-.timeline .scoring b {text-decoration:underline 3px #f2b544;text-underline-offset:3px}
-@media(max-width:540px){.team-name > :last-child{display:none}.team-abbr{font-size:16px}.score{font-size:24px}}
+.game-clock {
+	display: grid;
+	align-content: center;
+	border: 0;
+}
+.game-clock small {
+	color: #f2b544;
+	font-weight: 700;
+}
+#score-down {
+	color: white;
+	white-space: nowrap;
+	min-height: 1.2em;
+}
+.timeline button {
+	border-left: 4px solid var(--team, #aab8bf);
+}
+.timeline .scoring b {
+	text-decoration: underline 3px #f2b544;
+	text-underline-offset: 3px;
+}
+@media (max-width: 540px) {
+	.team-name > :last-child {
+		display: none;
+	}
+	.team-abbr {
+		font-size: 16px;
+	}
+	.score {
+		font-size: 24px;
+	}
+}
 
-.camera-actions,.field-tools { flex-wrap:wrap }
-.slow-option {display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
-.slow-option input {width:16px;height:16px;margin:0}
+.camera-actions,
+.field-tools {
+	flex-wrap: wrap;
+}
+.slow-option {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	cursor: pointer;
+	font-size: 13px;
+}
+.slow-option input {
+	width: 16px;
+	height: 16px;
+	margin: 0;
+}
 #skip-walk[hidden] {
- display: none;
+	display: none;
 }
 #skip-walk {
- position: absolute;
- right: 14px;
- bottom: 14px;
- min-height: 40px;
- background: #17283a;
- color: white;
- border-color: white;
- font-weight: 700;
+	position: absolute;
+	right: 14px;
+	bottom: 14px;
+	min-height: 40px;
+	background: #17283a;
+	color: white;
+	border-color: white;
+	font-weight: 700;
 }
-#skip-walk:hover, #skip-walk:focus-visible {
- background: #f2b544;
- color: #17283a;
+#skip-walk:hover,
+#skip-walk:focus-visible {
+	background: #f2b544;
+	color: #17283a;
 }
 #replay-badge {
- position:absolute;
- left:14px;
- top:14px;
- color:white;
- background:#17283aea;
- border-left:4px solid #f2b544;
- padding:5px 10px;
- font-weight:700;
- pointer-events:none;
+	position: absolute;
+	left: 14px;
+	top: 14px;
+	color: white;
+	background: #17283aea;
+	border-left: 4px solid #f2b544;
+	padding: 5px 10px;
+	font-weight: 700;
+	pointer-events: none;
 }
 
-@media(max-width:540px){
- .slow-option { flex-basis:100%;order:1;min-height:32px }
+@media (max-width: 540px) {
+	.slow-option {
+		flex-basis: 100%;
+		order: 1;
+		min-height: 32px;
+	}
 }
 
 .replay:fullscreen {

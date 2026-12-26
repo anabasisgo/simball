@@ -8,7 +8,7 @@ Live games start with the last few plays and wait for new ones as they come in.
 
 ## Run locally
 
-You'll need Node.js 22.12 or newer and pnpm.
+You'll need Node.js 22.12 or newer and pnpm 12.
 
 ```sh
 pnpm install

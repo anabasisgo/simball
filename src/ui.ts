@@ -222,6 +222,9 @@ export function createReplayUI() {
 		},
 		setTeam,
 		setPlays,
+		showClock(value: string) {
+			clock.textContent = value;
+		},
 		showPlay,
 		setPlaying,
 		bindControls,

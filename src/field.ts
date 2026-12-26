@@ -131,6 +131,7 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		camera.updateProjectionMatrix();
 	}
 
+	let walkProgress = 1;
 	let lastReplay = false;
 	const previousBall = new THREE.Vector3();
 	const velocity = new THREE.Vector3();
@@ -152,10 +153,14 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 				stance: player.stanceAmount,
 			}));
 			const elapsed = (performance.now() - previousFrame.started) / 1000;
+			walkProgress = 1;
 			let finished = true;
 			playerGroups.forEach((player, i) => {
 				const { path, visible, stance } = previousFrame.paths![i];
 				const motion = sampleResetPath(path, elapsed);
+				if (visible) {
+					walkProgress = Math.min(walkProgress, elapsed / path.duration);
+				}
 				// Keep hidden players in place during breaks in play.
 				if (!visible) {
 					player.position.copy(path.from);
@@ -294,6 +299,7 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		update,
 		beginTransition,
 		isTransitioning: () => transition !== null,
+		walkProgress: () => (transition ? walkProgress : 1),
 		skipTransition() {
 			transition = null;
 		},

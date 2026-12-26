@@ -1,9 +1,30 @@
 import type { createStadiumAudio } from "./audio";
 import type { createField } from "./field";
 import { clamp } from "./math";
-import { playDuration, playSituation } from "./simulation";
+import { playDuration, playTiming, playSituation } from "./simulation";
 import type { Play } from "./types";
 import type { ReplayUI } from "./ui";
+
+function clockSeconds(play?: Play) {
+	const match = play?.clock?.displayValue?.match(/^(\d+):([0-5]\d)$/);
+	return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+export function playClock(play: Play, next: Play | undefined, progress: number) {
+	const start = clockSeconds(play);
+	if (start === null || playSituation(play).event) {
+		return start;
+	}
+	const end = next && next.period?.number === play.period?.number ? clockSeconds(next) : null;
+	const gap = end === null || end > start ? null : start - end;
+	const timing = playTiming(play);
+	const active = timing.ground - timing.snap;
+	const estimate = Math.round(active * playDuration(play));
+	// Short gaps usually end at a whistle. Longer ones include time in the huddle.
+	const seconds = gap !== null && gap <= estimate + 3 ? gap : estimate;
+	const fraction = clamp((progress - timing.snap) / active, 0, 1);
+	return Math.max(0, start - Math.round(seconds * fraction));
+}
 
 export function startReplay(
 	plays: Play[],
@@ -29,7 +50,25 @@ export function startReplay(
 	}
 	let lastTime = performance.now();
 
-	function showPlay(requestedIndex: number, scroll = true) {
+	let runoff = 0;
+	let lastSecond: number | null = null;
+	function updateClock(progress: number) {
+		if (!playing && runoff > 0 && progress === 0) {
+			return;
+		}
+		const seconds = playClock(plays[index], plays[index + 1], replaying ? 1 : progress);
+		if (seconds === null) {
+			return;
+		}
+		const left = seconds + Math.round(runoff * (1 - field.walkProgress()));
+		if (left === lastSecond) {
+			return;
+		}
+		lastSecond = left;
+		ui.showClock(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`);
+	}
+
+	function showPlay(requestedIndex: number, scroll = true, automatic = false) {
 		if (waiting) {
 			waiting = false;
 			ui.setPlaying(playing);
@@ -40,9 +79,19 @@ export function startReplay(
 			// of the original play, even if the viewer skips part of its replay.
 			field.beginTransition(replaying ? plays[index] : undefined, resetSeconds);
 		}
+		const next = plays[nextIndex];
+		runoff = 0;
+		if (automatic && next.period?.number === plays[index].period?.number) {
+			const start = clockSeconds(next);
+			const end = playClock(plays[index], next, 1);
+			if (start !== null && end !== null) {
+				runoff = Math.max(0, end - start);
+			}
+		}
 		setReplay(false);
 		index = nextIndex;
 		elapsed = 0;
+		lastSecond = null;
 		ui.showPlay(plays[index], index, plays.length, scroll);
 		field.update(plays[index], 0);
 	}
@@ -55,7 +104,7 @@ export function startReplay(
 
 	function advance() {
 		if (index < plays.length - 1) {
-			showPlay(index + 1);
+			showPlay(index + 1, true, true);
 			return;
 		}
 		setReplay(false);
@@ -69,7 +118,7 @@ export function startReplay(
 		lastTime = now;
 		if (playing && waiting && (index < plays.length - 1 || !live)) {
 			if (index < plays.length - 1) {
-				showPlay(index + 1);
+				showPlay(index + 1, true, true);
 			} else {
 				waiting = false;
 				setPlaying(false);
@@ -90,6 +139,7 @@ export function startReplay(
 				}
 			}
 		}
+
 		const progress = clamp(elapsed / playDuration(plays[index]), 0, 1);
 		const remaining = playDuration(plays[index]) - elapsed;
 		field.update(
@@ -97,6 +147,7 @@ export function startReplay(
 			progress,
 			replaying ? clamp(1 - remaining / replaySeconds, 0, 1) : null,
 		);
+		updateClock(progress);
 		ui.showWalkSkip(field.isTransitioning());
 		audio.update(
 			plays[index],
@@ -136,7 +187,9 @@ export function startReplay(
 					return;
 				}
 				field.skipTransition();
+				runoff = 0;
 				field.update(plays[index], 0);
+				updateClock(0);
 				ui.showWalkSkip(false);
 				lastTime = performance.now();
 			},
@@ -164,6 +217,8 @@ export function startReplay(
 		} else {
 			index = selected;
 			ui.showPlay(plays[index], index, plays.length, false);
+			lastSecond = null;
+			updateClock(elapsed / playDuration(plays[index]));
 		}
 	};
 }

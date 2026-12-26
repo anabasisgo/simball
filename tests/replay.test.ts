@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { startReplay } from "../src/replay";
+import { playClock, startReplay } from "../src/replay";
 import type { Play } from "../src/types";
 import type { ReplayUI } from "../src/ui";
 
@@ -16,12 +16,17 @@ test("walking back overlaps only active slow-motion time", (t) => {
 		globalThis.requestAnimationFrame = original;
 	});
 	let actions!: Parameters<ReplayUI["bindControls"]>[0];
+	let clock = "";
 	let replay = false;
 	let walking = false;
 	let skipVisible = false;
 	let current: Play | undefined;
 	let progress = 0;
-	const plays = [1, 2].map((sequenceNumber) => ({ sequenceNumber, type: { text: "Rush" } }));
+	const plays = [1, 2].map((sequenceNumber) => ({
+		sequenceNumber,
+		clock: { displayValue: sequenceNumber === 1 ? "10:01" : "9:57" },
+		type: { text: "Rush" },
+	}));
 	const resets: { play?: Play; seconds: number }[] = [];
 	startReplay(
 		plays,
@@ -31,6 +36,7 @@ test("walking back overlaps only active slow-motion time", (t) => {
 				progress = time;
 			},
 			isTransitioning: () => walking,
+			walkProgress: () => (walking ? 0.5 : 1),
 			skipTransition() {
 				walking = false;
 			},
@@ -49,6 +55,9 @@ test("walking back overlaps only active slow-motion time", (t) => {
 			setPlaying() {},
 			ready() {},
 			showPlay() {},
+			showClock(value) {
+				clock = value;
+			},
 			showReplay(active: boolean) {
 				replay = active;
 			},
@@ -66,7 +75,14 @@ test("walking back overlaps only active slow-motion time", (t) => {
 			frame((now += 100));
 		}
 	}
-	tick(60);
+	tick(27);
+	assert.equal(clock, "9:59");
+	actions.toggle();
+	tick(12);
+	assert.equal(clock, "9:59");
+	actions.toggle();
+	tick(33);
+	assert.equal(clock, "9:57");
 	assert.ok(replay);
 	assert.equal(skipVisible, false);
 	actions.toggle();
@@ -108,6 +124,7 @@ test("live playback waits, resumes, and respects pause across inserts", (t) => {
 		{
 			update() {},
 			isTransitioning: () => false,
+			walkProgress: () => 1,
 			skipTransition() {},
 			reset() {},
 			setWide() {},
@@ -121,6 +138,7 @@ test("live playback waits, resumes, and respects pause across inserts", (t) => {
 				waiting = !!hold;
 			},
 			ready() {},
+			showClock() {},
 			showPlay(play) {
 				selected = Number(play.sequenceNumber);
 			},
@@ -153,4 +171,20 @@ test("live playback waits, resumes, and respects pause across inserts", (t) => {
 	run();
 	assert.equal(selected, 6);
 	assert.equal(playing, false);
+});
+
+test("clock separates snap-to-whistle time from runoff", () => {
+	const play = {
+		sequenceNumber: 1,
+		clock: { displayValue: "14:52" },
+		type: { text: "Rush" },
+		statYardage: 11,
+		period: { number: 1 },
+	};
+	const next = { ...play, clock: { displayValue: "14:17" } };
+	assert.equal(playClock(play, next, 0.15), 892);
+	assert.equal(playClock(play, next, 1), 888);
+	assert.equal(playClock(play, { ...next, clock: { displayValue: "14:46" } }, 1), 886);
+	assert.equal(playClock(play, play, 1), 892);
+	assert.equal(playClock(play, { ...play, period: { number: 2 } }, 1), 888);
 });

@@ -1,12 +1,12 @@
 # Third-party assets
 
-Simball serves the models and sounds from `public/assets/`. The [credits page](public/credits.html) lists the artists and licenses.
+simball serves the models and sounds from `public/assets/`. The [credits page](public/credits.html) lists the artists and licenses.
 
 ## Player model
 
-`models/player.glb` is [Man from Animated Men Pack](https://poly.pizza/m/HMnuH5geEG) by Quaternius (CC0 1.0). Simball recolors the model, attaches football equipment to the rig and blends football poses with the original idle and run animations.
+`models/player.glb` is [Man from Animated Men Pack](https://poly.pizza/m/HMnuH5geEG) by Quaternius (CC0 1.0). simball recolors the model, attaches football equipment to the rig and blends football poses with the original idle and run animations.
 
-Simball generates the turf, stadium, equipment and jersey graphics. Screenshots of early-2000s football games helped guide the design.
+simball generates the turf, stadium, equipment and jersey graphics. Screenshots of early-2000s football games helped guide the design.
 
 ## Crowd and player sounds
 
@@ -20,7 +20,7 @@ The links below point to the original recordings on Freesound. The files in `aud
 | `boo.mp3` | [Booing Crowd](https://freesound.org/people/NeoSpica/sounds/504621/) | NeoSpica | CC0 1.0 |
 | `grunt.mp3` | [GruntM.ogg](https://freesound.org/people/egomassive/sounds/536751/) | egomassive, based on "Male Grunts" by That Sound Guy | CC0 1.0 |
 
-Simball adjusts the crowd volume and crossfades the loop. Cheers and boos fade in and out during plays. The reaction to an incomplete pass uses a trimmed, faded, normalized, resampled and slowed version of "awww 01.wav". The grunt plays at different speeds during tackles.
+simball adjusts the crowd volume and crossfades the loop. Cheers and boos fade in and out during plays. The reaction to an incomplete pass uses a trimmed, faded, normalized, resampled and slowed version of "awww 01.wav". The grunt plays at different speeds during tackles.
 
 The source and license for `audio/clap.mp3` are undocumented.
 

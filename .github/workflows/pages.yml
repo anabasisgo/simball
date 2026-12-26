@@ -1,4 +1,4 @@
-name: Deploy static Simball
+name: Deploy static simball
 on: workflow_dispatch
 permissions:
   contents: read

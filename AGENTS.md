@@ -1,6 +1,6 @@
-# Simball
+# simball
 
-Simball runs in the browser.
+simball runs in the browser.
 
 - `src/games.ts` lists games. `src/main.ts` loads a replay.
 - `src/espn.ts` fetches NFL scoreboards and game summaries from ESPN.

@@ -113,7 +113,8 @@ function derive(p: Play) {
 		Number.isFinite(gain) &&
 		!/lateral|fumble|return/i.test(action + slug);
 	const deep = /deep/i.test(action);
-	const returnYards = Number(action.match(/INTERCEPTED.*? for (-?\d+) yards/i)?.[1]);
+	const returnMatch = action.match(/INTERCEPTED.*? for (?:(-?\d+) yards?\b|no gain)/i);
+	const returnYards = returnMatch ? Number(returnMatch[1] ?? 0) : NaN;
 	const fumble = /fumble/i.test(action + slug);
 	const recovery =
 		fumble &&

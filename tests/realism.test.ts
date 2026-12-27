@@ -269,3 +269,23 @@ test("named participants leave other starters in their defensive positions", () 
 		assert.equal(p.starters?.[8]?.id, 0);
 	}
 });
+
+test("a no-gain interception stays at the catch spot", () => {
+	const p = {
+		...fixture(
+			3,
+			47,
+			"pass-interception-return",
+			"pass deep left INTERCEPTED by J.Battle at CIN 23. J.Battle to CIN 23 for no gain",
+			0,
+		),
+		id: "4018731452941",
+		end: { team: home, yardsToEndzone: 77 },
+	};
+	const timing = playTiming(p);
+	for (const time of [timing.arrival, timing.contact!]) {
+		const { ball, playerGroups } = frame(p, time);
+		assert.equal(ball.position.x, 77);
+		assert.equal(playerGroups[18].position.x, 77);
+	}
+});

@@ -23,7 +23,9 @@ function fixture(id: number, start: number, slug: string, text: string, statYard
 }
 function frame(play: Play, t: number) {
 	const ball = new Group(),
-		marker = new Group();
+		marker = new Group(),
+		lineOfScrimmage = new Group(),
+		gainLine = new Group();
 	const playerGroups = Array.from({ length: 22 }, () =>
 		Object.assign(new Group(), { pose() {}, identify() {} }),
 	);
@@ -34,12 +36,12 @@ function frame(play: Play, t: number) {
 			playerGroups,
 			ball,
 			marker,
-			lineOfScrimmage: new Group(),
-			gainLine: new Group(),
+			lineOfScrimmage,
+			gainLine,
 		} as unknown as SimulationModels,
 		away,
 	);
-	return { ball, marker, playerGroups };
+	return { ball, marker, playerGroups, lineOfScrimmage, gainLine };
 }
 test("reported catches stay synchronized with the runner, including signed YAC", () => {
 	for (const [id, start, gain, yac, x] of [
@@ -229,12 +231,12 @@ test("a loose ball loses its marker until the defense recovers", () => {
 	assert.equal(ball.position.x, 42);
 	assert.equal(playerGroups[18].position.x, 42);
 });
-test("offense-relative left stays on the same side for either team", () => {
+test("left runs go to the offense’s left in either direction", () => {
 	for (const team of [home, away]) {
 		const p = { ...fixture(4, 32, "rush", "left end", 6), start: { team, yardsToEndzone: 68 } };
 		const { ball, playerGroups } = frame(p, playTiming(p).contact!);
-		assert.ok(ball.position.z < 0);
-		assert.equal(playerGroups[team === away ? 6 : 17].position.x, 38);
+		assert.equal(ball.position.z < 0, team === away);
+		assert.equal(playerGroups[team === away ? 6 : 17].position.x, team === away ? 38 : 62);
 	}
 });
 
@@ -288,4 +290,34 @@ test("a no-gain interception stays at the catch spot", () => {
 		assert.equal(ball.position.x, 77);
 		assert.equal(playerGroups[18].position.x, 77);
 	}
+});
+
+test("Cook's return and Cincinnati's next drive attack the same end", () => {
+	const pick = {
+		...fixture(
+			1,
+			75,
+			"pass-interception-return",
+			"pass short middle INTERCEPTED by B.Cook at CIN 18. B.Cook to CIN 36 for 18 yards",
+			18,
+		),
+		period: { number: 4 },
+		end: { team: home, yardsToEndzone: 64 },
+	};
+	const timing = playTiming(pick);
+	assert.equal(frame(pick, timing.arrival).ball.position.x, 18);
+	assert.equal(frame(pick, timing.contact!).ball.position.x, 36);
+	const run = {
+		...fixture(2, 36, "rush", "middle", 5),
+		period: pick.period,
+		start: { team: home, yardsToEndzone: 64 },
+	};
+	const snap = frame(run, 0);
+	assert.equal(snap.lineOfScrimmage.position.x, 36);
+	assert.equal(snap.gainLine.position.x, 46);
+	assert.equal(frame(run, playTiming(run).contact!).ball.position.x, 41);
+	assert.equal(
+		frame({ ...run, period: { number: 3 } }, playTiming(run).contact!).ball.position.x,
+		59,
+	);
 });

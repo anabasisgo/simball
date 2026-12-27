@@ -1,10 +1,12 @@
 import { perPlay, playKind, playSituation, playTiming, teamKey } from "./playPlan";
 export { playKind, playSituation, playTiming, playDuration } from "./playPlan";
-import type { Mesh } from "three";
+import { type Mesh, Vector3 } from "three";
 
 import { clamp, mix, smooth } from "./math";
 import type { Player, PlayerPose } from "./players";
 import type { Athlete, Play, Team } from "./types";
+
+const up = new Vector3(0, 1, 0);
 
 export interface SimulationModels {
 	playerGroups: Player[];
@@ -332,9 +334,13 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 	const { route, carrier, carrierIndex, tackler, helper, hash, assignments, transfer } =
 		routesFor(p);
 	const { exchange, transferAt, recoveredAt, recipientIndex } = transfer;
-	lineOfScrimmage.position.x = start;
+	// Routes run toward x=100. Rotate the whole play when attacking the other end.
+	const awayRight = (p.period?.number ?? 1) % 2 === 1;
+	const direction = awayOffense === awayRight ? 1 : -1;
+	const fieldX = (x: number) => (direction === 1 ? x : 100 - x);
+	lineOfScrimmage.position.x = fieldX(start);
 	lineOfScrimmage.visible = !s.event;
-	gainLine.position.x = clamp(start + (Number(p.start?.distance) || 10), 0, 100);
+	gainLine.position.x = fieldX(clamp(start + (Number(p.start?.distance) || 10), 0, 100));
 	gainLine.visible = !s.event && !!p.start?.down;
 	const headingTime = clamp(t, 0.16, Math.min(hit - 0.015, 0.88));
 	const stance = 1 - smooth((t - 0.12) / 0.07);
@@ -356,7 +362,7 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 				(0.004 * duration);
 			const identity = assignments[i + (defending ? 11 : 0)];
 			player.identify(identity?.jersey, identity?.displayName ?? identity?.shortName);
-			player.position.set(point.x, 0, clamp(point.z + hash, -26, 26));
+			player.position.set(fieldX(point.x), 0, direction * clamp(point.z + hash, -26, 26));
 			player.visible = !s.event;
 			const initial = defending ? -Math.PI / 2 : Math.PI / 2;
 			const heading = Math.hypot(dx, dz) > 0.0001 ? Math.atan2(dx, dz) : initial;
@@ -433,6 +439,9 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 				player.rotation.y +=
 					Math.atan2(Math.sin(turn), Math.cos(turn)) *
 					smooth(((t - hit) * duration) / 0.24);
+			}
+			if (direction === -1) {
+				player.rotation.y += Math.PI;
 			}
 			player.pose(t, distance, speed, pose, pose === "stance" ? amount * stance : amount);
 		}
@@ -523,12 +532,16 @@ export function simulatePlay(p: Play, t: number, models: SimulationModels, away:
 		!s.fieldGoal &&
 		!(s.incomplete && t > timing.arrival);
 	bz = clamp(bz + hash, -26, 26);
-	ball.position.set(bx, by, bz + 0.24);
+	ball.position.set(fieldX(bx), by, direction * (bz + 0.24));
 	const flying = t > timing.release && t < timing.arrival;
 	ball.rotation.set(
 		flying && s.pass ? t * duration * 36 : 0,
 		0,
 		flying && s.kick ? t * duration * 15 : 0.3,
 	);
-	marker.position.set(bx, 0.08, bz);
+	if (direction === -1) {
+		ball.rotateOnWorldAxis(up, Math.PI);
+	}
+	marker.position.set(fieldX(bx), 0.08, direction * bz);
+	return direction;
 }

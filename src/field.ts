@@ -145,7 +145,7 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 		replayProgress: number | null = null,
 		previous?: Play,
 	) {
-		simulatePlay(play, progress, models, away);
+		const direction = simulatePlay(play, progress, models, away);
 		const previousFrame = transition;
 		if (previousFrame) {
 			previousFrame.paths ??= playerGroups.map((player, i) => ({
@@ -241,7 +241,7 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 								),
 						)
 					: 0;
-			const focus = new THREE.Vector3(situation.start - 1, 1, 0);
+			const focus = new THREE.Vector3(lineOfScrimmage.position.x - direction, 1, 0);
 			if (!situation.event || ball.visible) {
 				focus.lerp(
 					new THREE.Vector3(
@@ -263,7 +263,7 @@ export async function createField(canvas: HTMLCanvasElement, away: Team, home: T
 			const height =
 				(aerial ? 11 - 2 * smooth(replayProgress ?? 0) : 13) - 5 * finish + arc * 7;
 			const offset = new THREE.Vector3(
-				Math.sin(azimuth) * radius,
+				direction * Math.sin(azimuth) * radius,
 				height,
 				Math.cos(azimuth) * radius,
 			);
